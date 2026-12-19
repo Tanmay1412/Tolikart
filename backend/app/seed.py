@@ -1,0 +1,140 @@
+"""Fills the database with the 8 sample products.
+
+Run it from the backend folder: python -m app.seed
+
+It is safe to run again: existing rows are updated instead of duplicated.
+Each run resets the sample deals, including their end times.
+"""
+
+from datetime import datetime, timedelta, timezone
+
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.database import SessionLocal, engine
+from app.models import Base, Deal, PriceLevel, Product
+
+# The same products as frontend/src/data/products.js. Prices are in paise.
+# price_levels maps group size to price.
+SAMPLE_PRODUCTS = [
+    {
+        "name": "Wireless Earbuds",
+        "category": "Electronics",
+        "image": "/images/earbuds.svg",
+        "normal_price": 249900,
+        "price_levels": {50: 149900, 10: 179900},
+        "people_joined": 34,
+        "hours_left": 6,
+    },
+    {
+        "name": "Smart Watch",
+        "category": "Electronics",
+        "image": "/images/smartwatch.svg",
+        "normal_price": 399900,
+        "price_levels": {50: 279900, 10: 319900},
+        "people_joined": 58,
+        "hours_left": 12,
+    },
+    {
+        "name": "Running Sneakers",
+        "category": "Fashion",
+        "image": "/images/sneakers.svg",
+        "normal_price": 199900,
+        "price_levels": {50: 119900, 10: 149900},
+        "people_joined": 21,
+        "hours_left": 3,
+    },
+    {
+        "name": "Travel Backpack",
+        "category": "Fashion",
+        "image": "/images/backpack.svg",
+        "normal_price": 149900,
+        "price_levels": {50: 89900, 10: 109900},
+        "people_joined": 9,
+        "hours_left": 24,
+    },
+    {
+        "name": "Cookware Set",
+        "category": "Home",
+        "image": "/images/cookware.svg",
+        "normal_price": 349900,
+        "price_levels": {50: 229900, 10: 269900},
+        "people_joined": 47,
+        "hours_left": 18,
+    },
+    {
+        "name": "Desk Lamp",
+        "category": "Home",
+        "image": "/images/lamp.svg",
+        "normal_price": 99900,
+        "price_levels": {50: 60000, 10: 80000},
+        "people_joined": 112,
+        "hours_left": 2,
+    },
+    {
+        "name": "Face Serum",
+        "category": "Beauty",
+        "image": "/images/face-serum.svg",
+        "normal_price": 79950,
+        "price_levels": {50: 49950, 10: 59950},
+        "people_joined": 15,
+        "hours_left": 8,
+    },
+    {
+        "name": "Hair Dryer",
+        "category": "Beauty",
+        "image": "/images/hair-dryer.svg",
+        "normal_price": 179900,
+        "price_levels": {50: 109900, 10: 134900},
+        "people_joined": 63,
+        "hours_left": 30,
+    },
+]
+
+
+def seed_product(db: Session, sample: dict, now: datetime) -> None:
+    """Creates or updates one product, its deal and its price levels."""
+    product = db.scalar(select(Product).where(Product.name == sample["name"]))
+    if product is None:
+        product = Product(name=sample["name"])
+        db.add(product)
+    product.category = sample["category"]
+    product.image = sample["image"]
+    product.normal_price = sample["normal_price"]
+
+    # Each sample product has one deal.
+    if product.deals:
+        deal = product.deals[0]
+    else:
+        deal = Deal()
+        product.deals.append(deal)
+    deal.people_joined = sample["people_joined"]
+    deal.ends_at = now + timedelta(hours=sample["hours_left"])
+
+    existing_levels = {level.people: level for level in deal.price_levels}
+    for people, price in sample["price_levels"].items():
+        if people in existing_levels:
+            existing_levels[people].price = price
+        else:
+            deal.price_levels.append(PriceLevel(people=people, price=price))
+
+    # Send this product to the database now, so ids follow the list order.
+    db.flush()
+
+
+def main() -> None:
+    # Creates tables that don't exist yet. It never changes existing tables.
+    Base.metadata.create_all(engine)
+
+    now = datetime.now(timezone.utc)
+    with SessionLocal() as db:
+        for sample in SAMPLE_PRODUCTS:
+            seed_product(db, sample, now)
+        # Saves everything together. If anything failed above, nothing is saved.
+        db.commit()
+
+    print(f"Seeded {len(SAMPLE_PRODUCTS)} products. Deal timers restarted.")
+
+
+if __name__ == "__main__":
+    main()

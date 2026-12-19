@@ -7,6 +7,7 @@ dist/
 # Python
 venv/
 __pycache__/
+.pytest_cache/
 
 # Secrets (keep .env.example so others know which keys are needed)
 .env
