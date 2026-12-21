@@ -1,0 +1,183 @@
+# Tolikart
+
+Tolikart is a group-buying store. Each deal has a **timer**, **limited stock** and **price levels**: the more people who buy before the timer ends, the lower the price for everyone.
+
+> **Status:** work in progress. Browsing deals and the deal page work, with data from the backend. Joining a deal, payments and settling deals are coming next.
+
+## How group pricing works
+
+Example deal: the first group price is ₹800, and it drops to ₹600 at 50 buyers.
+
+1. A buyer pays the **first group price** (₹800) when they join.
+2. When the timer ends, Tolikart counts the **paid** orders:
+
+   | Paid orders  | Outcome                                                       |
+   |--------------|---------------------------------------------------------------|
+   | fewer than 10 | The deal is cancelled and everyone gets a full refund        |
+   | 10–49        | The final price stays ₹800, no refund                         |
+   | 50 or more   | The final price drops to ₹600, and each buyer gets ₹200 back  |
+
+Rules:
+
+- One person can join a deal **once**, for **one item**.
+- **Only paid orders count** towards the group size. Pending or failed payments don't.
+- Prices are calculated **on the backend only**. The frontend just shows them.
+- Money is stored as whole **paise** (₹800 = `80000`), never as decimals.
+
+## Tech stack
+
+| Part      | Tools                                                          |
+|-----------|----------------------------------------------------------------|
+| Frontend  | React (JavaScript), Vite, Tailwind CSS, React Router            |
+| Backend   | Python, FastAPI, SQLAlchemy, pytest                            |
+| Database  | PostgreSQL 17, run with Docker Compose                         |
+| Payments  | Razorpay, **test mode only** (planned)                         |
+
+## Set up on Windows
+
+You only need to do this once.
+
+### Requirements
+
+- [Git](https://git-scm.com/)
+- [Python](https://www.python.org/) 3.12 or newer
+- [Node.js](https://nodejs.org/) 22 or newer
+- [Docker Desktop](https://www.docker.com/products/docker-desktop/), running
+
+### Steps
+
+Run these in PowerShell.
+
+1. Get the code:
+
+   ```powershell
+   git clone <repository-url> tolikart
+   cd tolikart
+   ```
+
+2. Create the backend settings file, then open `backend\.env` and choose your own database password:
+
+   ```powershell
+   copy backend\.env.example backend\.env
+   ```
+
+   `.env` holds secrets and is never committed.
+
+3. Start the database:
+
+   ```powershell
+   docker compose up -d
+   ```
+
+4. Set up the backend and add the sample deals:
+
+   ```powershell
+   cd backend
+   python -m venv venv
+   .\venv\Scripts\Activate.ps1
+   pip install -r requirements.txt
+   python -m app.seed
+   cd ..
+   ```
+
+5. Set up the frontend:
+
+   ```powershell
+   cd frontend
+   npm install
+   cd ..
+   ```
+
+If PowerShell says that running scripts is disabled, allow scripts for your user once, then try again:
+
+```powershell
+Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
+```
+
+## Start the app
+
+From the project folder:
+
+```powershell
+.\start-dev.ps1
+```
+
+This starts the database, then opens two windows: one for the backend (http://127.0.0.1:8000) and one for the frontend. When both are ready, open **http://localhost:5173**.
+
+While developing, the frontend sends every `/api/...` request to the backend (see the proxy in `frontend\vite.config.js`).
+
+To stop everything, press **Ctrl+C** in both windows, then run:
+
+```powershell
+docker compose stop
+```
+
+### Reset the sample deals
+
+Deal timers run out. To give all 8 sample deals fresh end times, run this while the database is running:
+
+```powershell
+.\reset-deals.ps1
+```
+
+This also resets the sample deals' "people joined" counts and price levels.
+
+## Run the tests
+
+The backend tests need the database to be running. They use a separate `<your database name>_test` database, so they never touch your development data.
+
+```powershell
+cd backend
+.\venv\Scripts\Activate.ps1
+pytest
+```
+
+To check the frontend for mistakes and make sure it builds:
+
+```powershell
+cd frontend
+npm run lint
+npm run build
+```
+
+## Project structure
+
+```text
+tolikart/
+├── backend/
+│   ├── app/
+│   │   ├── main.py        # API endpoints (/api/health, /api/deals, /api/deals/{id})
+│   │   ├── models.py      # Database tables: Product, Deal, PriceLevel
+│   │   ├── schemas.py     # The JSON shape the API sends
+│   │   ├── database.py    # Database connection
+│   │   ├── config.py      # Reads settings from backend\.env
+│   │   └── seed.py        # Adds the 8 sample deals
+│   ├── tests/             # pytest tests
+│   ├── requirements.txt
+│   └── .env.example       # Copy to .env
+├── frontend/
+│   ├── public/images/     # Product images
+│   ├── src/
+│   │   ├── api/           # Functions that call the backend
+│   │   ├── components/    # Reusable pieces of the page
+│   │   ├── pages/         # The product list and the deal page
+│   │   ├── utils/         # Small helper functions
+│   │   ├── App.jsx        # Page routes
+│   │   └── main.jsx       # Entry point
+│   └── vite.config.js
+├── docker-compose.yml     # The PostgreSQL database
+├── start-dev.ps1          # Starts the database, backend and frontend
+└── reset-deals.ps1        # Gives the sample deals fresh timers
+```
+
+## Screenshots
+
+_Coming soon._
+
+<!-- Add screenshots here, for example: ![Product list](docs/screenshots/product-list.png) -->
+
+## Live demo
+
+_Coming soon._
+
+<!-- Add the link here once the app is deployed. -->
