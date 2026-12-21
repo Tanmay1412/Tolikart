@@ -22,6 +22,22 @@ Tolikart is a group-buying store. Each deal has a **timer**, **limited stock** a
 - Docker and GitHub Actions come later. Don't add them until asked.
 - The developer uses **Windows**: give PowerShell commands (e.g. `.\venv\Scripts\Activate.ps1`, `copy`, backslash paths), not macOS/Linux ones.
 
+## Progress
+- Done: product list page, search and category filter, deal page, countdown, backend deals API, React connected to the API.
+- Next (developer writes it): `getDeal(id)` in `frontend/src/api/deals.js`.
+- Known: the `getGroupPrice` test with price levels in smallest-group-first order fails; the developer will fix the function.
+
+## Deployment plan
+Render (frontend and backend) and Neon (PostgreSQL), both in the Singapore region. Not set up yet.
+
+## Design decisions
+- **Deals close on request, not by a background job.** The free server sleeps, so a timer job can't be relied on. When a deal is requested after its timer has ended, the backend closes it then.
+- Each deal must be closed and refunded **exactly once**, even if several requests arrive at the same time.
+
+## Daily commands (from the project root)
+- `.\start-dev.ps1`: starts the database, then opens backend and frontend windows.
+- `.\reset-deals.ps1`: re-runs the seed script to give the sample deals fresh timers.
+
 ## Code rules
 - **Money is stored as whole paise (integers)**, never floats or decimals. ₹800 = `80000`, ₹600 = `60000`, ₹200 = `20000`. Convert to rupees only when displaying.
 - **Prices are calculated on the backend only.** The frontend displays what the backend returns and never computes or sends a price the backend trusts.
