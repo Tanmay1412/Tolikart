@@ -14,7 +14,7 @@ from sqlalchemy.orm import Session
 from app.database import SessionLocal, engine
 from app.models import Base, Deal, PriceLevel, Product
 
-# The same products as frontend/src/data/products.js. Prices are in paise.
+# The sample products the frontend shows. Prices are in paise.
 # price_levels maps group size to price.
 SAMPLE_PRODUCTS = [
     {
