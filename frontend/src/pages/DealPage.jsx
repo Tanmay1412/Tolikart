@@ -1,10 +1,10 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import Countdown from '../components/Countdown.jsx'
 import DealNotFound from '../components/DealNotFound.jsx'
 import GroupProgress from '../components/GroupProgress.jsx'
 import PriceLevels from '../components/PriceLevels.jsx'
-import { products } from '../data/products.js'
+import { getDeal } from '../api/deals.js'
 import { formatPrice } from '../utils/formatPrice.js'
 import { getGroupPrice } from '../utils/getGroupPrice.js'
 
@@ -12,19 +12,72 @@ function DealPage() {
   // For the URL /deals/3, useParams() returns { id: '3' }.
   const { id } = useParams()
 
+  // Deal ids are whole numbers. For /deals/abc the backend answers 422, not
+  // 404, so catch that here and show "Deal not found" without asking it.
+  const isValidId = /^\d+$/.test(id)
+
+  // The answer from the backend, saved with the id it belongs to:
+  // { id, deal, error }. deal is null when the deal doesn't exist (404).
+  const [result, setResult] = useState(null)
+
+  // Still loading if we have no answer yet, or only an answer for a different
+  // id (the user moved to another deal). Working this out from `result` means
+  // the effect doesn't have to reset any state itself.
+  const isLoading = result === null || result.id !== id
+
   // Start at the top, even if the product list was scrolled down.
   useEffect(() => {
     window.scrollTo(0, 0)
   }, [id])
 
-  // Values from the URL are always text, so compare text with text.
-  const product = products.find((item) => String(item.id) === id)
+  // Load the deal when the page opens, and again if the id in the URL changes.
+  // (Hooks must always run in the same order, so they all come before any
+  // early `return` below. That's why the id check is repeated in here.)
+  useEffect(() => {
+    if (!isValidId) return
 
-  if (!product) {
+    // Ignore an answer that arrives after the user has moved to another deal.
+    let ignore = false
+
+    getDeal(id)
+      .then((loadedDeal) => {
+        if (!ignore) setResult({ id, deal: loadedDeal, error: null })
+      })
+      .catch((loadError) => {
+        if (!ignore) setResult({ id, deal: null, error: loadError.message })
+      })
+
+    return () => {
+      ignore = true
+    }
+  }, [id, isValidId])
+
+  if (!isValidId) {
     return <DealNotFound />
   }
 
-  const { name, category, image, normalPrice, peopleJoined, priceLevels, endsAt } = product
+  if (isLoading) {
+    return <p className="mt-10 text-center text-gray-500">Loading deal…</p>
+  }
+
+  const { deal, error } = result
+
+  if (error) {
+    return (
+      <div className="mt-10 text-center">
+        <p className="font-semibold text-red-600">Something went wrong: {error}</p>
+        <Link to="/" className="mt-4 inline-block font-medium text-emerald-600 hover:underline">
+          ← Back to all deals
+        </Link>
+      </div>
+    )
+  }
+
+  if (!deal) {
+    return <DealNotFound />
+  }
+
+  const { name, category, image, normalPrice, peopleJoined, priceLevels, endsAt } = deal
 
   // Temporary: the backend will send the current price later.
   const currentPrice = getGroupPrice(peopleJoined, priceLevels)
