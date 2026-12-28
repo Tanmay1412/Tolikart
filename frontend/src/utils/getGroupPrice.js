@@ -1,9 +1,13 @@
 export function getGroupPrice(peopleJoined, priceLevels) {
+  let best = null;
+
   for (const level of priceLevels) {
     if (peopleJoined >= level.people) {
-      return level.price;
+      if (best === null || level.price < best) {
+        best = level.price;
+      }
     }
   }
 
-  return null;
+  return best;
 }
