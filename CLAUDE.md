@@ -19,16 +19,36 @@ Tolikart is a group-buying store. Each deal has a **timer**, **limited stock** a
 - `frontend/` — React (JavaScript, not TypeScript), Vite, Tailwind CSS
 - `backend/` — FastAPI, SQLAlchemy, PostgreSQL, pytest (backend work starts in week 2)
 - Payments: **Razorpay test mode only**. Never use live keys.
-- Docker and GitHub Actions come later. Don't add them until asked.
+- Docker Compose (`docker-compose.yml`) runs the local database only. GitHub Actions come later; don't add it until asked.
 - The developer uses **Windows**: give PowerShell commands (e.g. `.\venv\Scripts\Activate.ps1`, `copy`, backslash paths), not macOS/Linux ones.
 
-## Progress
-- Done: product list page, search and category filter, deal page, countdown, backend deals API, React connected to the API.
-- Next (developer writes it): `getDeal(id)` in `frontend/src/api/deals.js`.
-- Known: the `getGroupPrice` test with price levels in smallest-group-first order fails; the developer will fix the function.
+## Roadmap (tick items as they get done)
+Target: finished by **15 January 2027**.
 
-## Deployment plan
-Render (frontend and backend) and Neon (PostgreSQL), both in the Singapore region. Not set up yet.
+- [x] Product list, search and filters, deal page, countdown
+- [x] FastAPI + PostgreSQL deals API, React connected to the API
+- [x] `start-dev.ps1`, README, frontend tests (16 passing, `getGroupPrice` fixed)
+- [ ] **Now:** `getDeal(id)` in `frontend/src/api/deals.js` (developer writes it)
+- [ ] 1. Deploy: Render (frontend + backend) and Neon (database), Singapore region
+- [ ] 2. Sign up, login, admin role
+- [ ] 3. Checkout with address, Razorpay test payments verified on the backend, My Orders page
+- [ ] 4. Count paid orders as people joined
+- [ ] 5. Close a deal when it's requested after its timer ends; set the final price and refund each order exactly once (see Design decisions)
+- [ ] 6. Simple admin page
+- [ ] 7. Tests for prices, stock and refunds, GitHub Actions, README screenshots and demo
+
+## Session start checklist
+When I say "hi" or start a new session, check these yourself first and tell me only what I need to do:
+1. Docker Desktop running? If not, tell me to open it and wait for "Engine running".
+2. Database container up? If not, run `docker compose up -d`.
+3. Backend (port 8000) and frontend (port 5173) running? If not, tell me to run `.\start-dev.ps1`.
+4. Deals expired? If most have ended, tell me to run `.\reset-deals.ps1`.
+5. Uncommitted changes or unpushed commits? If yes, tell me what they are.
+
+Then show a short status, e.g. `Docker ✅ Database ✅ Backend ✅ Website ✅ Deals ✅ Git ✅`, and say where we are on the roadmap and what's next.
+
+## Session end
+When I say "bye" or "done for today": commit and push any finished work, then remind me to quit Docker Desktop.
 
 ## Design decisions
 - **Deals close on request, not by a background job.** The free server sleeps, so a timer job can't be relied on. When a deal is requested after its timer has ended, the backend closes it then.
@@ -56,3 +76,11 @@ Render (frontend and backend) and Neon (PostgreSQL), both in the Singapore regio
   1. Explain what changed.
   2. Tell me how to test it (exact Windows commands / what to click / what I should see).
   3. Stop and wait for me before moving on.
+
+## Mentor mode
+- Explain new ideas simply, with small examples. Compare JavaScript to Python when useful.
+- For important logic, give a hint first. If I say "give me the final code", give it with a short explanation.
+- Check my work yourself: read the files, run tests and builds. Don't ask me for screenshots. Only ask me to test what you can't check (e.g. clicking through the site).
+- When I say I'm tired, only do work that needs no testing from me.
+- After each finished step, give me one sentence I can use to explain it in an interview.
+- Commit and push after each working step, writing commit messages through Bash.
