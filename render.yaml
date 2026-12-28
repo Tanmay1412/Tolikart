@@ -1,0 +1,41 @@
+# Render Blueprint: describes both services so Render can create them from this repo.
+# Secrets (DATABASE_URL) are not stored here; Render asks for them when the Blueprint is created.
+
+services:
+  # Backend: FastAPI
+  - type: web
+    name: tolikart-api
+    runtime: python
+    plan: free
+    region: singapore
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.4
+      - key: DATABASE_URL
+        sync: false # entered in the Render dashboard (Neon connection string)
+
+  # Frontend: the built React app, served as static files
+  - type: web
+    name: tolikart
+    runtime: static
+    rootDir: frontend
+    buildCommand: npm ci && npm run build
+    staticPublishPath: dist
+    envVars:
+      - key: NODE_VERSION
+        value: 22.14.0
+    routes:
+      # Send /api/... to the backend, like the Vite proxy does in development,
+      # so the frontend keeps using short URLs and needs no CORS setup.
+      # If Render gives the backend a different address, change it here.
+      - type: rewrite
+        source: /api/*
+        destination: https://tolikart-api.onrender.com/api/*
+      # Every other path loads the React app, which picks the page (e.g. /deals/2).
+      - type: rewrite
+        source: /*
+        destination: /index.html

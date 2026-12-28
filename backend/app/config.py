@@ -1,21 +1,34 @@
 from pathlib import Path
 
+from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
-from sqlalchemy import URL
+from sqlalchemy import URL, make_url
 
 ENV_FILE = Path(__file__).resolve().parent.parent / ".env"
 
 
 class Settings(BaseSettings):
-    """Values read from backend/.env. The app won't start if one is missing."""
+    """Values read from environment variables or backend/.env.
 
-    model_config = SettingsConfigDict(env_file=ENV_FILE)
+    Locally, the app builds its database address from the POSTGRES_* values
+    (the Docker database). When deployed, DATABASE_URL (the full connection
+    string from Neon) is set instead and takes priority.
+    """
 
-    postgres_user: str
-    postgres_password: str
-    postgres_db: str
+    model_config = SettingsConfigDict(env_file=ENV_FILE, extra="ignore")
+
+    postgres_user: str | None = None
+    postgres_password: str | None = None
+    postgres_db: str | None = None
+    external_database_url: str | None = Field(default=None, validation_alias="DATABASE_URL")
 
     def database_url(self, database_name: str) -> URL:
+        """Address of a database on the local Docker PostgreSQL server."""
+        if not (self.postgres_user and self.postgres_password):
+            raise RuntimeError(
+                "Set DATABASE_URL, or POSTGRES_USER, POSTGRES_PASSWORD and "
+                "POSTGRES_DB in backend/.env (see backend/.env.example)."
+            )
         return URL.create(
             "postgresql+psycopg",
             username=self.postgres_user,
@@ -24,6 +37,13 @@ class Settings(BaseSettings):
             port=5432,
             database=database_name,
         )
+
+    def app_database_url(self) -> URL:
+        """Address of the database the app uses."""
+        if self.external_database_url:
+            # Neon gives "postgresql://..."; SQLAlchemy needs to be told to use psycopg 3.
+            return make_url(self.external_database_url).set(drivername="postgresql+psycopg")
+        return self.database_url(self.postgres_db)
 
 
 settings = Settings()

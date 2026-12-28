@@ -28,8 +28,8 @@ Target: finished by **15 January 2027**.
 - [x] Product list, search and filters, deal page, countdown
 - [x] FastAPI + PostgreSQL deals API, React connected to the API
 - [x] `start-dev.ps1`, README, frontend tests (16 passing, `getGroupPrice` fixed)
-- [ ] **Now:** `getDeal(id)` in `frontend/src/api/deals.js`
-- [ ] 1. Deploy: Render (frontend + backend) and Neon (database), Singapore region
+- [x] `getDeal(id)` in `frontend/src/api/deals.js`
+- [ ] **Now:** 1. Deploy: Render (frontend + backend) and Neon (database), Singapore region
 - [ ] 2. Sign up, login, admin role
 - [ ] 3. Checkout with address, Razorpay test payments verified on the backend, My Orders page
 - [ ] 4. Count paid orders as people joined
