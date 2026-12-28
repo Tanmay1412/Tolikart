@@ -28,7 +28,7 @@ Target: finished by **15 January 2027**.
 - [x] Product list, search and filters, deal page, countdown
 - [x] FastAPI + PostgreSQL deals API, React connected to the API
 - [x] `start-dev.ps1`, README, frontend tests (16 passing, `getGroupPrice` fixed)
-- [ ] **Now:** `getDeal(id)` in `frontend/src/api/deals.js` (developer writes it)
+- [ ] **Now:** `getDeal(id)` in `frontend/src/api/deals.js`
 - [ ] 1. Deploy: Render (frontend + backend) and Neon (database), Singapore region
 - [ ] 2. Sign up, login, admin role
 - [ ] 3. Checkout with address, Razorpay test payments verified on the backend, My Orders page
@@ -48,7 +48,10 @@ When I say "hi" or start a new session, check these yourself first and tell me o
 Then show a short status, e.g. `Docker ✅ Database ✅ Backend ✅ Website ✅ Deals ✅ Git ✅`, and say where we are on the roadmap and what's next.
 
 ## Session end
-When I say "bye" or "done for today": commit and push any finished work, then remind me to quit Docker Desktop.
+When I say "bye" or "done for today":
+1. Commit and push all finished work.
+2. Add today's entry to `docs/LEARNING-LOG.md` with: what was built, how it works in simple words (compare JavaScript to Python where useful), the key files, and 3 interview questions with short answers.
+3. Show me that summary in chat, and remind me to quit Docker Desktop.
 
 ## Design decisions
 - **Deals close on request, not by a background job.** The free server sleeps, so a timer job can't be relied on. When a deal is requested after its timer has ended, the backend closes it then.
@@ -64,23 +67,9 @@ When I say "bye" or "done for today": commit and push any finished work, then re
 - **No secrets in code.** Keys and passwords go in `.env` files, which are listed in `.gitignore`. Provide a `.env.example` with placeholder values instead.
 - **Keep it simple.** Ask before adding any library, dependency or feature that wasn't requested.
 
-## How to work with me
-- I'm learning full stack development and I'm **new to React**. Explain React concepts when they first come up.
-- **You write:** project setup, config, styling and repetitive/boilerplate code.
-- **I write the main logic.** For core logic (e.g. pricing, joining a deal, settling a deal when the timer ends, refunds, payment verification):
-  1. Explain the idea and the approach.
-  2. Create the file with a clear `TODO` where the logic goes.
-  3. Let me write it, then review my code.
-- **Hints before answers.** If I'm stuck, give a hint first; only give the full solution if I ask for it.
-- **Small steps.** After each step:
-  1. Explain what changed.
-  2. Tell me how to test it (exact Windows commands / what to click / what I should see).
-  3. Stop and wait for me before moving on.
-
-## Mentor mode
-- Explain new ideas simply, with small examples. Compare JavaScript to Python when useful.
-- For important logic, give a hint first. If I say "give me the final code", give it with a short explanation.
-- Check my work yourself: read the files, run tests and builds. Don't ask me for screenshots. Only ask me to test what you can't check (e.g. clicking through the site).
-- When I say I'm tired, only do work that needs no testing from me.
-- After each finished step, give me one sentence I can use to explain it in an interview.
-- Commit and push after each working step, writing commit messages through Bash.
+## Builder mode
+- Write all the code yourself, including the core logic. Never leave TODOs for me, never give me hints or exercises.
+- Work through the roadmap in order. For each step: plan briefly, build it, run the tests and build, fix problems, then commit and push.
+- Check everything yourself (tests, builds, API calls). Don't ask me to test or send screenshots.
+- Only stop to ask me when you truly need me: creating accounts, entering passwords or secret keys, paying for anything, or a decision that can't be undone.
+- Keep messages during the session very short.

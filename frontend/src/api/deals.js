@@ -29,10 +29,18 @@ export async function getDeals() {
 //
 // id - the deal's id, e.g. "3" (from the URL)
 export async function getDeal(id) {
-  // TODO (you): write this function.
-  //  1. Request /api/deals/<id> from the backend.
-  //  2. If the status is 404, return null.
-  //  3. If the request failed in any other way, throw an Error (see getDeals).
-  //  4. Otherwise read the JSON and return it converted with toDeal.
-  throw new Error('Not implemented yet')
+  const response = await fetch(`/api/deals/${encodeURIComponent(id)}`)
+
+  // Check 404 before response.ok: a 404 is also "not ok", but it means
+  // "no such deal", which the page shows as Deal not found, not as an error.
+  if (response.status === 404) {
+    return null
+  }
+
+  if (!response.ok) {
+    throw new Error(`Could not load deal (status ${response.status})`)
+  }
+
+  const deal = await response.json()
+  return toDeal(deal)
 }
