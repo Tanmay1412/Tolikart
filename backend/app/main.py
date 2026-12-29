@@ -1,3 +1,4 @@
+from contextlib import asynccontextmanager
 from typing import Annotated
 
 from fastapi import Depends, FastAPI, HTTPException
@@ -5,11 +6,22 @@ from sqlalchemy import select, text
 from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session, joinedload, selectinload
 
-from app.database import get_db
-from app.models import Deal
+from app.auth import router as auth_router
+from app.database import engine, get_db
+from app.models import Base, Deal
 from app.schemas import DealOut, deal_to_out
 
-app = FastAPI(title="Tolikart API")
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    """Runs when the server starts."""
+    # Creates tables that don't exist yet. It never changes existing tables.
+    Base.metadata.create_all(engine)
+    yield
+
+
+app = FastAPI(title="Tolikart API", lifespan=lifespan)
+app.include_router(auth_router)
 
 # Endpoints that need the database take a parameter of this type.
 DbSession = Annotated[Session, Depends(get_db)]

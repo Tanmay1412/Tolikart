@@ -1,18 +1,51 @@
+import { useEffect, useState } from 'react'
 import { Routes, Route } from 'react-router'
+import { getMe, logOut } from './api/auth.js'
 import Header from './components/Header.jsx'
+import AuthPage from './pages/AuthPage.jsx'
 import ProductListPage from './pages/ProductListPage.jsx'
 import DealPage from './pages/DealPage.jsx'
 
 function App() {
+  // undefined = still checking, null = nobody is logged in.
+  const [user, setUser] = useState(undefined)
+
+  // Ask the backend who is logged in, once, when the site opens.
+  useEffect(() => {
+    // If someone logs in before this answer arrives, keep their login.
+    const keepNewer = (answer) => (current) => (current === undefined ? answer : current)
+
+    getMe()
+      .then((loadedUser) => setUser(keepNewer(loadedUser)))
+      // Browsing works without a login, so treat an error as "not logged in".
+      .catch(() => setUser(keepNewer(null)))
+  }, [])
+
+  async function handleLogOut() {
+    try {
+      await logOut()
+      setUser(null)
+    } catch {
+      // The cookie still works, so don't pretend the user is logged out.
+      window.alert('Could not log out. Please try again.')
+    }
+  }
+
   return (
     <div className="min-h-screen bg-gray-50">
-      <Header />
+      <Header user={user} onLogOut={handleLogOut} />
 
       <main className="mx-auto max-w-6xl px-4 py-6">
         {/* Routes shows the one page whose path matches the URL. */}
         <Routes>
           <Route path="/" element={<ProductListPage />} />
           <Route path="/deals/:id" element={<DealPage />} />
+          {/* Different keys, so an error on one page doesn't stay on the other. */}
+          <Route path="/login" element={<AuthPage key="login" user={user} onLogin={setUser} />} />
+          <Route
+            path="/signup"
+            element={<AuthPage key="signup" isSignUp user={user} onLogin={setUser} />}
+          />
         </Routes>
       </main>
     </div>

@@ -21,6 +21,8 @@ class Settings(BaseSettings):
     postgres_password: str | None = None
     postgres_db: str | None = None
     external_database_url: str | None = Field(default=None, validation_alias="DATABASE_URL")
+    # Render sets RENDER=true on its servers.
+    on_render: bool = Field(default=False, validation_alias="RENDER")
 
     def database_url(self, database_name: str) -> URL:
         """Address of a database on the local Docker PostgreSQL server."""

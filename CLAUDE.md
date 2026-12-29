@@ -30,8 +30,8 @@ Target: finished by **15 January 2027**.
 - [x] `start-dev.ps1`, README, frontend tests (16 passing, `getGroupPrice` fixed)
 - [x] `getDeal(id)` in `frontend/src/api/deals.js`
 - [x] 1. Deploy: Render (frontend + backend) and Neon (database), Singapore region. Live at https://tolikart.onrender.com (API: https://tolikart-api.onrender.com)
-- [ ] **Now:** 2. Sign up, login, admin role
-- [ ] 3. Checkout with address, Razorpay test payments verified on the backend, My Orders page
+- [x] 2. Sign up, login, admin role
+- [ ] **Now:** 3. Checkout with address, Razorpay test payments verified on the backend, My Orders page
 - [ ] 4. Count paid orders as people joined
 - [ ] 5. Close a deal when it's requested after its timer ends; set the final price and refund each order exactly once (see Design decisions)
 - [ ] 6. Simple admin page

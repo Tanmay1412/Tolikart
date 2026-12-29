@@ -8,6 +8,28 @@ class Base(DeclarativeBase):
     """Every table class inherits from this, so SQLAlchemy knows about them all."""
 
 
+class User(Base):
+    """A person with an account."""
+
+    __tablename__ = "users"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str]
+    email: Mapped[str] = mapped_column(unique=True)  # always lowercase
+    password_hash: Mapped[str]
+    is_admin: Mapped[bool] = mapped_column(default=False)
+
+
+class LoginSession(Base):
+    """One login on one browser. Logging out deletes it."""
+
+    __tablename__ = "login_sessions"
+
+    token_hash: Mapped[str] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))  # UTC
+
+
 class Product(Base):
     """What is being sold."""
 

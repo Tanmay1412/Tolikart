@@ -4,7 +4,7 @@ Tolikart is a group-buying store. Each deal has a **timer**, **limited stock** a
 
 **Live demo:** https://tolikart.onrender.com (the first load may take about a minute on the free plan)
 
-> **Status:** work in progress. Browsing deals and the deal page work, with data from the backend. Joining a deal, payments and settling deals are coming next.
+> **Status:** work in progress. Browsing deals, the deal page, sign up and login work, with data from the backend. Joining a deal, payments and settling deals are coming next.
 
 ## How group pricing works
 
@@ -139,6 +139,16 @@ The live site uses its own database on Neon, so it needs its own refresh. Do thi
 
 The last command matters: without it, that PowerShell window keeps using the live database. Docker isn't needed for this.
 
+### Make someone an admin
+
+New accounts are never admins. Sign up on the website first, then run this with that account's email while the database is running:
+
+```powershell
+cd backend
+.\venv\Scripts\python.exe -m app.make_admin you@example.com
+cd ..
+```
+
 ## Run the tests
 
 The backend tests need the database to be running. They use a separate `<your database name>_test` database, so they never touch your development data.
@@ -164,7 +174,10 @@ tolikart/
 ├── backend/
 │   ├── app/
 │   │   ├── main.py        # API endpoints (/api/health, /api/deals, /api/deals/{id})
-│   │   ├── models.py      # Database tables: Product, Deal, PriceLevel
+│   │   ├── auth.py        # Sign up, login and logout (/api/auth/...)
+│   │   ├── security.py    # Password hashing and login tokens
+│   │   ├── make_admin.py  # Makes a user an admin
+│   │   ├── models.py      # Database tables: User, LoginSession, Product, Deal, PriceLevel
 │   │   ├── schemas.py     # The JSON shape the API sends
 │   │   ├── database.py    # Database connection
 │   │   ├── config.py      # Reads settings from backend\.env
@@ -177,7 +190,7 @@ tolikart/
 │   ├── src/
 │   │   ├── api/           # Functions that call the backend
 │   │   ├── components/    # Reusable pieces of the page
-│   │   ├── pages/         # The product list and the deal page
+│   │   ├── pages/         # The product list, deal page, login and sign up
 │   │   ├── utils/         # Small helper functions
 │   │   ├── App.jsx        # Page routes
 │   │   └── main.jsx       # Entry point

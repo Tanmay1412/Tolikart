@@ -1,6 +1,7 @@
 from datetime import datetime, timezone
+from typing import Annotated
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, StringConstraints
 from pydantic.alias_generators import to_camel
 
 from app.models import Deal
@@ -10,6 +11,42 @@ class ApiModel(BaseModel):
     """Python uses normal_price, the JSON uses normalPrice."""
 
     model_config = ConfigDict(alias_generator=to_camel, populate_by_name=True)
+
+
+# Spaces around it are removed and it's made lowercase before the check.
+Email = Annotated[
+    str,
+    StringConstraints(
+        strip_whitespace=True,
+        to_lower=True,
+        max_length=254,
+        pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$",
+    ),
+]
+
+
+class SignupIn(ApiModel):
+    name: Annotated[
+        str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)
+    ]
+    email: Email
+    password: Annotated[str, StringConstraints(min_length=8, max_length=128)]
+
+
+class LoginIn(ApiModel):
+    email: Email
+    password: Annotated[str, StringConstraints(max_length=128)]
+
+
+class UserOut(ApiModel):
+    """What the frontend may know about a user. Never the password hash."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    name: str
+    email: str
+    is_admin: bool
 
 
 class PriceLevelOut(ApiModel):
