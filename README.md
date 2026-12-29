@@ -116,13 +116,28 @@ docker compose stop
 
 ### Reset the sample deals
 
-Deal timers run out. To give all 8 sample deals fresh end times, run this while the database is running:
+Deal timers run out. The sample deals end between 3 and 14 days after each reset. To give all 8 fresh end times on your own computer, run this while the database is running:
 
 ```powershell
 .\reset-deals.ps1
 ```
 
 This also resets the sample deals' "people joined" counts and price levels.
+
+### Refresh the live deals
+
+The live site uses its own database on Neon, so it needs its own refresh. Do this **about once a week**: after 14 days without a refresh, every live deal has ended.
+
+1. In the Neon dashboard, open the project, click **Connect** and copy the connection string. It contains the password, so never commit or share it.
+2. From the project folder, run these one at a time in PowerShell. Paste the connection string when asked:
+
+   ```powershell
+   $env:DATABASE_URL = Read-Host "Neon connection string"
+   .\reset-deals.ps1
+   Remove-Item Env:DATABASE_URL
+   ```
+
+The last command matters: without it, that PowerShell window keeps using the live database. Docker isn't needed for this.
 
 ## Run the tests
 

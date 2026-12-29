@@ -16,6 +16,8 @@ from app.models import Base, Deal, PriceLevel, Product
 
 # The sample products the frontend shows. Prices are in paise.
 # price_levels maps group size to price.
+# days_left is spread from 3 to 14 days, so the live site has open deals
+# for two weeks after each run.
 SAMPLE_PRODUCTS = [
     {
         "name": "Wireless Earbuds",
@@ -24,7 +26,7 @@ SAMPLE_PRODUCTS = [
         "normal_price": 249900,
         "price_levels": {50: 149900, 10: 179900},
         "people_joined": 34,
-        "hours_left": 6,
+        "days_left": 6,
     },
     {
         "name": "Smart Watch",
@@ -33,7 +35,7 @@ SAMPLE_PRODUCTS = [
         "normal_price": 399900,
         "price_levels": {50: 279900, 10: 319900},
         "people_joined": 58,
-        "hours_left": 12,
+        "days_left": 9,
     },
     {
         "name": "Running Sneakers",
@@ -42,7 +44,7 @@ SAMPLE_PRODUCTS = [
         "normal_price": 199900,
         "price_levels": {50: 119900, 10: 149900},
         "people_joined": 21,
-        "hours_left": 3,
+        "days_left": 4,
     },
     {
         "name": "Travel Backpack",
@@ -51,7 +53,7 @@ SAMPLE_PRODUCTS = [
         "normal_price": 149900,
         "price_levels": {50: 89900, 10: 109900},
         "people_joined": 9,
-        "hours_left": 24,
+        "days_left": 12,
     },
     {
         "name": "Cookware Set",
@@ -60,7 +62,7 @@ SAMPLE_PRODUCTS = [
         "normal_price": 349900,
         "price_levels": {50: 229900, 10: 269900},
         "people_joined": 47,
-        "hours_left": 18,
+        "days_left": 11,
     },
     {
         "name": "Desk Lamp",
@@ -69,7 +71,7 @@ SAMPLE_PRODUCTS = [
         "normal_price": 99900,
         "price_levels": {50: 60000, 10: 80000},
         "people_joined": 112,
-        "hours_left": 2,
+        "days_left": 3,
     },
     {
         "name": "Face Serum",
@@ -78,7 +80,7 @@ SAMPLE_PRODUCTS = [
         "normal_price": 79950,
         "price_levels": {50: 49950, 10: 59950},
         "people_joined": 15,
-        "hours_left": 8,
+        "days_left": 8,
     },
     {
         "name": "Hair Dryer",
@@ -87,7 +89,7 @@ SAMPLE_PRODUCTS = [
         "normal_price": 179900,
         "price_levels": {50: 109900, 10: 134900},
         "people_joined": 63,
-        "hours_left": 30,
+        "days_left": 14,
     },
 ]
 
@@ -109,7 +111,7 @@ def seed_product(db: Session, sample: dict, now: datetime) -> None:
         deal = Deal()
         product.deals.append(deal)
     deal.people_joined = sample["people_joined"]
-    deal.ends_at = now + timedelta(hours=sample["hours_left"])
+    deal.ends_at = now + timedelta(days=sample["days_left"])
 
     existing_levels = {level.people: level for level in deal.price_levels}
     for people, price in sample["price_levels"].items():
