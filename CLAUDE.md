@@ -65,6 +65,7 @@ When I say "bye" or "done for today":
 - **Money is stored as whole paise (integers)**, never floats or decimals. ₹800 = `80000`, ₹600 = `60000`, ₹200 = `20000`. Convert to rupees only when displaying.
 - **Prices are calculated on the backend only.** The frontend displays what the backend returns and never computes or sends a price the backend trusts.
 - **No secrets in code.** Keys and passwords go in `.env` files, which are listed in `.gitignore`. Provide a `.env.example` with placeholder values instead.
+- **Free plans only.** Always keep every Render and Neon service on the free plan. Never change a plan, add a paid service, or do anything that could cost money without asking first.
 - **Keep it simple.** Ask before adding any library, dependency or feature that wasn't requested.
 
 ## Builder mode
