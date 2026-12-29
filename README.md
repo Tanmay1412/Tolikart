@@ -2,6 +2,8 @@
 
 Tolikart is a group-buying store. Each deal has a **timer**, **limited stock** and **price levels**: the more people who buy before the timer ends, the lower the price for everyone.
 
+**Live demo:** https://tolikart.onrender.com (the first load may take about a minute on the free plan)
+
 > **Status:** work in progress. Browsing deals and the deal page work, with data from the backend. Joining a deal, payments and settling deals are coming next.
 
 ## How group pricing works
@@ -178,6 +180,6 @@ _Coming soon._
 
 ## Live demo
 
-_Coming soon._
+**https://tolikart.onrender.com**
 
-<!-- Add the link here once the app is deployed. -->
+The first load may take about a minute: the app runs on Render's free plan, which puts the backend to sleep when nobody is using it.
