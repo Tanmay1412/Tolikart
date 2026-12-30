@@ -57,7 +57,6 @@ When I say "bye" or "done for today":
 ## Design decisions
 - **Deals close on request, not by a background job.** The free server sleeps, so a timer job can't be relied on. When a deal is requested after its timer has ended, the backend closes it then.
 - Each deal must be closed and refunded **exactly once**, even if several requests arrive at the same time.
-
 - **Stock frees itself.** An unpaid order holds its item for 15 minutes (never past the deal's end). Items left = `deals.stock` minus paid orders and unpaid orders still in time, so no background job is needed.
 - **Placing an order locks the deal's row** (`FOR UPDATE`), so two buyers can't both get the last item. Anything else that changes orders or stock must take the same lock.
 - **A payment counts once.** The backend trusts only results signed by the provider, and repeats change nothing. A payment that arrives after the hold still counts if an item is left and the deal is open; otherwise it's refunded in full. Failed attempts are recorded in `failed_payments` and never change the order.
@@ -80,5 +79,6 @@ When I say "bye" or "done for today":
 - Write all the code yourself, including the core logic. Never leave TODOs for me, never give me hints or exercises.
 - Work through the roadmap in order. For each step: plan briefly, build it, run the tests and build, fix problems, then commit and push.
 - Check everything yourself (tests, builds, API calls). Don't ask me to test or send screenshots.
+- After live testing, delete the test accounts you created in that session and their linked data (orders, payments, failed payments, refunds, login sessions), matched by exact account ID, without asking me. Never touch any other account.
 - Only stop to ask me when you truly need me: creating accounts, entering passwords or secret keys, paying for anything, or a decision that can't be undone.
 - Keep messages during the session very short.
