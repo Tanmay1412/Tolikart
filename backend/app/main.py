@@ -8,20 +8,25 @@ from sqlalchemy.orm import Session, joinedload, selectinload
 
 from app.auth import router as auth_router
 from app.database import engine, get_db
-from app.models import Base, Deal
+from app.migrate import run_migrations
+from app.models import Deal
+from app.orders import count_items_taken
+from app.orders import router as orders_router
 from app.schemas import DealOut, deal_to_out
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     """Runs when the server starts."""
-    # Creates tables that don't exist yet. It never changes existing tables.
-    Base.metadata.create_all(engine)
+    # Brings the tables up to date. If this fails, the server doesn't start,
+    # and Render keeps the previous version running.
+    run_migrations(engine)
     yield
 
 
 app = FastAPI(title="Tolikart API", lifespan=lifespan)
 app.include_router(auth_router)
+app.include_router(orders_router)
 
 # Endpoints that need the database take a parameter of this type.
 DbSession = Annotated[Session, Depends(get_db)]
@@ -49,7 +54,9 @@ def list_deals(db: DbSession) -> list[DealOut]:
     )
     deals = db.scalars(query).all()
 
-    return [deal_to_out(deal) for deal in deals]
+    items_taken = count_items_taken(db)
+
+    return [deal_to_out(deal, items_taken.get(deal.id, 0)) for deal in deals]
 
 
 @app.get("/api/deals/{deal_id}")
@@ -60,5 +67,4 @@ def get_deal(deal_id: int, db: DbSession) -> DealOut:
     if deal is None:
         raise HTTPException(status_code=404, detail="Deal not found")
 
-    return deal_to_out(deal)
-    
+    return deal_to_out(deal, count_items_taken(db).get(deal.id, 0))

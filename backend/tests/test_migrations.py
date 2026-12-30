@@ -1,0 +1,62 @@
+import pytest
+from alembic.autogenerate import compare_metadata
+from alembic.migration import MigrationContext
+from sqlalchemy import text
+
+from app.config import settings
+from app.migrate import run_migrations
+from app.models import Base
+from tests.conftest import connect_to_test_database
+
+
+@pytest.fixture
+def empty_database():
+    engine = connect_to_test_database(f"{settings.postgres_db}_migrations_test")
+    with engine.begin() as connection:
+        connection.execute(text("DROP SCHEMA public CASCADE"))
+        connection.execute(text("CREATE SCHEMA public"))
+    yield engine
+    engine.dispose()
+
+
+def assert_matches_models(engine):
+    with engine.connect() as connection:
+        context = MigrationContext.configure(connection)
+        assert compare_metadata(context, Base.metadata) == []
+
+
+def test_new_database_matches_the_models(empty_database):
+    run_migrations(empty_database)
+
+    assert_matches_models(empty_database)
+
+
+def test_live_database_is_updated_without_losing_data(empty_database):
+    # Make a database like the live one was: the first tables, without Alembic.
+    run_migrations(empty_database, "0001")
+    with empty_database.begin() as connection:
+        connection.execute(text("DROP TABLE alembic_version"))
+        connection.execute(
+            text(
+                "INSERT INTO users (name, email, password_hash, is_admin)"
+                " VALUES ('Asha', 'asha@example.com', 'hash', true);"
+                "INSERT INTO products (name, category, image, normal_price)"
+                " VALUES ('Lamp', 'Home', '/lamp.svg', 99900);"
+                "INSERT INTO deals (product_id, people_joined, ends_at)"
+                " VALUES (1, 112, '2030-01-01T12:00:00Z');"
+                "INSERT INTO price_levels (deal_id, people, price)"
+                " VALUES (1, 10, 80000)"
+            )
+        )
+
+    run_migrations(empty_database)
+    run_migrations(empty_database)  # every server start runs it again
+
+    assert_matches_models(empty_database)
+    with empty_database.connect() as connection:
+        user = connection.execute(text("SELECT email, is_admin FROM users")).one()
+        deal = connection.execute(text("SELECT people_joined, stock FROM deals")).one()
+        price = connection.scalar(text("SELECT price FROM price_levels"))
+    assert tuple(user) == ("asha@example.com", True)
+    assert tuple(deal) == (112, 100)
+    assert price == 80000

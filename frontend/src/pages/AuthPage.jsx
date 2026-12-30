@@ -1,18 +1,18 @@
 import { useState } from 'react'
-import { Link, Navigate } from 'react-router'
+import { Link, Navigate, useLocation } from 'react-router'
 import { logIn, signUp } from '../api/auth.js'
-
-const inputClass =
-  'mt-1 w-full rounded-lg border border-gray-300 bg-white px-4 py-2 focus:border-emerald-600 focus:outline-none'
+import { inputClass } from '../utils/inputClass.js'
 
 // The login page, or the sign up page when isSignUp is true.
 function AuthPage({ isSignUp = false, user, onLogin }) {
+  // Set when a page like checkout sent the visitor here to log in first.
+  const { state } = useLocation()
   const [error, setError] = useState(null)
   const [isSending, setIsSending] = useState(false)
 
-  // Already logged in, or just finished logging in: go to the deals.
+  // Already logged in, or just finished logging in: go back, or to the deals.
   if (user) {
-    return <Navigate to="/" replace />
+    return <Navigate to={state?.from ?? '/'} replace />
   }
 
   const title = isSignUp ? 'Sign up' : 'Log in'
@@ -88,6 +88,7 @@ function AuthPage({ isSignUp = false, user, onLogin }) {
         {isSignUp ? 'Already have an account? ' : 'New to Tolikart? '}
         <Link
           to={isSignUp ? '/login' : '/signup'}
+          state={state}
           className="font-medium text-emerald-600 hover:underline"
         >
           {isSignUp ? 'Log in' : 'Sign up'}

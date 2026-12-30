@@ -37,6 +37,9 @@ function Header({ user, onLogOut }) {
                   </span>
                 )}
               </span>
+              <Link to="/orders" className="text-emerald-600 hover:underline">
+                My orders
+              </Link>
               <button
                 type="button"
                 onClick={onLogOut}

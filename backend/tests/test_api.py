@@ -14,6 +14,11 @@ EXPECTED_DEAL = {
     ],
     "peopleJoined": 12,
     "endsAt": "2030-01-01T12:00:00Z",  # 17:30 in India is 12:00 UTC
+    "isOpen": True,
+    "stockLeft": 5,
+    "firstGroupPrice": 80000,
+    "shippingPrice": 4900,
+    "totalPrice": 84900,
 }
 
 

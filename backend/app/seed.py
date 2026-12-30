@@ -12,7 +12,8 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.database import SessionLocal, engine
-from app.models import Base, Deal, PriceLevel, Product
+from app.migrate import run_migrations
+from app.models import Deal, PriceLevel, Product
 
 # The sample products the frontend shows. Prices are in paise.
 # price_levels maps group size to price.
@@ -26,6 +27,7 @@ SAMPLE_PRODUCTS = [
         "normal_price": 249900,
         "price_levels": {50: 149900, 10: 179900},
         "people_joined": 34,
+        "stock": 100,
         "days_left": 6,
     },
     {
@@ -35,6 +37,7 @@ SAMPLE_PRODUCTS = [
         "normal_price": 399900,
         "price_levels": {50: 279900, 10: 319900},
         "people_joined": 58,
+        "stock": 100,
         "days_left": 9,
     },
     {
@@ -44,6 +47,7 @@ SAMPLE_PRODUCTS = [
         "normal_price": 199900,
         "price_levels": {50: 119900, 10: 149900},
         "people_joined": 21,
+        "stock": 100,
         "days_left": 4,
     },
     {
@@ -53,6 +57,7 @@ SAMPLE_PRODUCTS = [
         "normal_price": 149900,
         "price_levels": {50: 89900, 10: 109900},
         "people_joined": 9,
+        "stock": 100,
         "days_left": 12,
     },
     {
@@ -62,6 +67,7 @@ SAMPLE_PRODUCTS = [
         "normal_price": 349900,
         "price_levels": {50: 229900, 10: 269900},
         "people_joined": 47,
+        "stock": 100,
         "days_left": 11,
     },
     {
@@ -71,6 +77,7 @@ SAMPLE_PRODUCTS = [
         "normal_price": 99900,
         "price_levels": {50: 60000, 10: 80000},
         "people_joined": 112,
+        "stock": 100,
         "days_left": 3,
     },
     {
@@ -80,6 +87,7 @@ SAMPLE_PRODUCTS = [
         "normal_price": 79950,
         "price_levels": {50: 49950, 10: 59950},
         "people_joined": 15,
+        "stock": 100,
         "days_left": 8,
     },
     {
@@ -89,6 +97,7 @@ SAMPLE_PRODUCTS = [
         "normal_price": 179900,
         "price_levels": {50: 109900, 10: 134900},
         "people_joined": 63,
+        "stock": 100,
         "days_left": 14,
     },
 ]
@@ -111,6 +120,7 @@ def seed_product(db: Session, sample: dict, now: datetime) -> None:
         deal = Deal()
         product.deals.append(deal)
     deal.people_joined = sample["people_joined"]
+    deal.stock = sample["stock"]
     deal.ends_at = now + timedelta(days=sample["days_left"])
 
     existing_levels = {level.people: level for level in deal.price_levels}
@@ -125,8 +135,8 @@ def seed_product(db: Session, sample: dict, now: datetime) -> None:
 
 
 def main() -> None:
-    # Creates tables that don't exist yet. It never changes existing tables.
-    Base.metadata.create_all(engine)
+    # Makes sure the tables exist and are up to date.
+    run_migrations(engine)
 
     now = datetime.now(timezone.utc)
     with SessionLocal() as db:

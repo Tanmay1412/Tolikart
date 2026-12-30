@@ -4,13 +4,13 @@ Tolikart is a group-buying store. Each deal has a **timer**, **limited stock** a
 
 **Live demo:** https://tolikart.onrender.com (the first load may take about a minute on the free plan)
 
-> **Status:** work in progress. Browsing deals, the deal page, sign up and login work, with data from the backend. Joining a deal, payments and settling deals are coming next.
+> **Status:** work in progress. Browsing deals, sign up, login, checkout and My Orders work. Payments and settling deals are coming next, so orders can't be paid yet.
 
 ## How group pricing works
 
 Example deal: the first group price is ₹800, and it drops to ₹600 at 50 buyers.
 
-1. A buyer pays the **first group price** (₹800) when they join.
+1. A buyer pays the **first group price** (₹800) plus a fixed ₹49 for shipping when they join.
 2. When the timer ends, Tolikart counts the **paid** orders:
 
    | Paid orders  | Outcome                                                       |
@@ -24,6 +24,7 @@ Rules:
 - One person can join a deal **once**, for **one item**.
 - **Only paid orders count** towards the group size. Pending or failed payments don't.
 - Prices are calculated **on the backend only**. The frontend just shows them.
+- An unpaid order holds one item for **15 minutes**, then the item goes back into stock.
 - Money is stored as whole **paise** (₹800 = `80000`), never as decimals.
 
 ## Tech stack
@@ -31,7 +32,7 @@ Rules:
 | Part      | Tools                                                          |
 |-----------|----------------------------------------------------------------|
 | Frontend  | React (JavaScript), Vite, Tailwind CSS, React Router            |
-| Backend   | Python, FastAPI, SQLAlchemy, pytest                            |
+| Backend   | Python, FastAPI, SQLAlchemy, Alembic, pytest                   |
 | Database  | PostgreSQL 17, run with Docker Compose                         |
 | Payments  | Razorpay, **test mode only** (planned)                         |
 
@@ -122,7 +123,7 @@ Deal timers run out. The sample deals end between 3 and 14 days after each reset
 .\reset-deals.ps1
 ```
 
-This also resets the sample deals' "people joined" counts and price levels.
+This also resets the sample deals' "people joined" counts, stock and price levels. Orders are kept.
 
 ### Refresh the live deals
 
@@ -149,9 +150,22 @@ cd backend
 cd ..
 ```
 
+### Change the database tables
+
+The tables are updated by [Alembic](https://alembic.sqlalchemy.org/) migrations. They run every time the backend starts, on the live site too, and existing data is kept. If a migration fails, nothing is changed and the backend doesn't start.
+
+After changing `backend\app\models.py`, create a migration while the database is running, then check the new file in `backend\migrations\versions` before committing it:
+
+```powershell
+cd backend
+.\venv\Scripts\Activate.ps1
+alembic revision --autogenerate -m "what changed"
+cd ..
+```
+
 ## Run the tests
 
-The backend tests need the database to be running. They use a separate `<your database name>_test` database, so they never touch your development data.
+The backend tests need the database to be running. They use separate databases whose names end in `_test`, so they never touch your development data.
 
 ```powershell
 cd backend
@@ -159,10 +173,11 @@ cd backend
 pytest
 ```
 
-To check the frontend for mistakes and make sure it builds:
+To test the frontend, check it for mistakes and make sure it builds:
 
 ```powershell
 cd frontend
+npm test
 npm run lint
 npm run build
 ```
@@ -175,13 +190,17 @@ tolikart/
 │   ├── app/
 │   │   ├── main.py        # API endpoints (/api/health, /api/deals, /api/deals/{id})
 │   │   ├── auth.py        # Sign up, login and logout (/api/auth/...)
+│   │   ├── orders.py      # Placing an order and My Orders (/api/orders)
+│   │   ├── pricing.py     # What a buyer pays to join
 │   │   ├── security.py    # Password hashing and login tokens
 │   │   ├── make_admin.py  # Makes a user an admin
-│   │   ├── models.py      # Database tables: User, LoginSession, Product, Deal, PriceLevel
+│   │   ├── models.py      # Database tables: User, LoginSession, Product, Deal, PriceLevel, Order
+│   │   ├── migrate.py     # Updates the tables when the backend starts
 │   │   ├── schemas.py     # The JSON shape the API sends
 │   │   ├── database.py    # Database connection
 │   │   ├── config.py      # Reads settings from backend\.env
 │   │   └── seed.py        # Adds the 8 sample deals
+│   ├── migrations/        # Every change made to the tables, in order
 │   ├── tests/             # pytest tests
 │   ├── requirements.txt
 │   └── .env.example       # Copy to .env
@@ -190,7 +209,8 @@ tolikart/
 │   ├── src/
 │   │   ├── api/           # Functions that call the backend
 │   │   ├── components/    # Reusable pieces of the page
-│   │   ├── pages/         # The product list, deal page, login and sign up
+│   │   ├── hooks/         # Shared page logic (loading a deal)
+│   │   ├── pages/         # The product list, deal page, checkout, My Orders, login and sign up
 │   │   ├── utils/         # Small helper functions
 │   │   ├── App.jsx        # Page routes
 │   │   └── main.jsx       # Entry point

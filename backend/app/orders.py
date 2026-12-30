@@ -1,0 +1,111 @@
+"""Placing an order, and the list of someone's own orders."""
+
+from datetime import datetime, timedelta, timezone
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, HTTPException
+from sqlalchemy import and_, func, or_, select, update
+from sqlalchemy.orm import Session, joinedload
+
+from app.auth import CurrentUser
+from app.database import get_db
+from app.models import Deal, Order
+from app.pricing import SHIPPING_PRICE, first_group_price
+from app.schemas import OrderIn, OrderOut, order_to_out
+
+# How long an unpaid order keeps its item.
+HOLD_TIME = timedelta(minutes=15)
+
+router = APIRouter(prefix="/api/orders")
+
+DbSession = Annotated[Session, Depends(get_db)]
+
+
+def count_items_taken(db: Session) -> dict[int, int]:
+    """Returns {deal id: items taken}. Deals without active orders are left out.
+
+    An item is taken if its order is paid, or unpaid but still within its time.
+    So stock frees itself when the time is up, without a background job.
+    """
+    now = datetime.now(timezone.utc)
+    query = (
+        select(Order.deal_id, func.count())
+        .where(
+            or_(
+                Order.status == "paid",
+                and_(Order.status == "pending", Order.expires_at > now),
+            )
+        )
+        .group_by(Order.deal_id)
+    )
+    return {deal_id: count for deal_id, count in db.execute(query)}
+
+
+@router.post("", status_code=201)
+def place_order(data: OrderIn, user: CurrentUser, db: DbSession) -> OrderOut:
+    """Reserves one item for the logged-in user, waiting for payment."""
+    # FOR UPDATE locks this deal until the commit. If two people order at the same
+    # time, the second waits here, then sees the first one's order when counting.
+    deal = db.get(Deal, data.deal_id, with_for_update=True)
+    if deal is None:
+        raise HTTPException(status_code=404, detail="Deal not found")
+
+    # Read the clock after waiting for the lock, not before.
+    now = datetime.now(timezone.utc)
+    if deal.ends_at <= now:
+        raise HTTPException(status_code=409, detail="This deal has ended")
+
+    # Mark orders whose time is up, so the same person can order again.
+    db.execute(
+        update(Order)
+        .where(
+            Order.deal_id == deal.id,
+            Order.status == "pending",
+            Order.expires_at <= now,
+        )
+        .values(status="expired")
+    )
+
+    # Every order still pending or paid now holds an item.
+    active_user_ids = db.scalars(
+        select(Order.user_id).where(
+            Order.deal_id == deal.id, Order.status.in_(["pending", "paid"])
+        )
+    ).all()
+    if user.id in active_user_ids:
+        raise HTTPException(
+            status_code=409, detail="You already have an order for this deal"
+        )
+    if len(active_user_ids) >= deal.stock:
+        raise HTTPException(status_code=409, detail="This deal is sold out")
+
+    order = Order(
+        user_id=user.id,
+        deal=deal,
+        status="pending",
+        item_price=first_group_price(deal),
+        shipping_price=SHIPPING_PRICE,
+        name=data.name,
+        phone=data.phone,
+        address=data.address,
+        pincode=data.pincode,
+        created_at=now,
+        # Nobody can pay after the deal ends, so don't hold the item longer than that.
+        expires_at=min(now + HOLD_TIME, deal.ends_at),
+    )
+    db.add(order)
+    db.commit()
+
+    return order_to_out(order)
+
+
+@router.get("")
+def list_my_orders(user: CurrentUser, db: DbSession) -> list[OrderOut]:
+    """Returns the logged-in user's own orders, newest first."""
+    query = (
+        select(Order)
+        .where(Order.user_id == user.id)
+        .options(joinedload(Order.deal).joinedload(Deal.product))
+        .order_by(Order.id.desc())
+    )
+    return [order_to_out(order) for order in db.scalars(query)]

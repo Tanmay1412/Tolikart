@@ -14,22 +14,28 @@ from app.models import Base, Deal, PriceLevel, Product
 TEST_DB = f"{settings.postgres_db}_test"
 
 
-@pytest.fixture(scope="session")
-def test_engine():
-    """Creates the test database if it doesn't exist, then connects to it."""
+def connect_to_test_database(name):
+    """Creates this test database if it doesn't exist, then connects to it."""
+    assert name.endswith("_test"), f"Refusing to run tests on {name}"
+
     # CREATE DATABASE has to run from another database and outside a transaction.
     admin_engine = create_engine(
         settings.database_url("postgres"), isolation_level="AUTOCOMMIT"
     )
     with admin_engine.connect() as connection:
         exists = connection.scalar(
-            text("SELECT 1 FROM pg_database WHERE datname = :name"), {"name": TEST_DB}
+            text("SELECT 1 FROM pg_database WHERE datname = :name"), {"name": name}
         )
         if not exists:
-            connection.execute(text(f'CREATE DATABASE "{TEST_DB}"'))
+            connection.execute(text(f'CREATE DATABASE "{name}"'))
     admin_engine.dispose()
 
-    engine = create_engine(settings.database_url(TEST_DB))
+    return create_engine(settings.database_url(name))
+
+
+@pytest.fixture(scope="session")
+def test_engine():
+    engine = connect_to_test_database(TEST_DB)
     yield engine
     engine.dispose()
 
@@ -62,6 +68,7 @@ def deal(db):
             normal_price=99900,
         ),
         people_joined=12,
+        stock=5,
         ends_at=datetime(2030, 1, 1, 17, 30, tzinfo=india_time),
         price_levels=[
             PriceLevel(people=10, price=80000),

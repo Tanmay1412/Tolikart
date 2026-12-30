@@ -1,10 +1,10 @@
-import { useEffect, useState } from 'react'
+import { useEffect } from 'react'
 import { Link, useParams } from 'react-router'
 import Countdown from '../components/Countdown.jsx'
 import DealNotFound from '../components/DealNotFound.jsx'
 import GroupProgress from '../components/GroupProgress.jsx'
 import PriceLevels from '../components/PriceLevels.jsx'
-import { getDeal } from '../api/deals.js'
+import { useDeal } from '../hooks/useDeal.js'
 import { formatPrice } from '../utils/formatPrice.js'
 import { getGroupPrice } from '../utils/getGroupPrice.js'
 
@@ -12,55 +12,16 @@ function DealPage() {
   // For the URL /deals/3, useParams() returns { id: '3' }.
   const { id } = useParams()
 
-  // Deal ids are whole numbers. For /deals/abc the backend answers 422, not
-  // 404, so catch that here and show "Deal not found" without asking it.
-  const isValidId = /^\d+$/.test(id)
-
-  // The answer from the backend, saved with the id it belongs to:
-  // { id, deal, error }. deal is null when the deal doesn't exist (404).
-  const [result, setResult] = useState(null)
-
-  // Still loading if we have no answer yet, or only an answer for a different
-  // id (the user moved to another deal). Working this out from `result` means
-  // the effect doesn't have to reset any state itself.
-  const isLoading = result === null || result.id !== id
+  const { isLoading, deal, error } = useDeal(id)
 
   // Start at the top, even if the product list was scrolled down.
   useEffect(() => {
     window.scrollTo(0, 0)
   }, [id])
 
-  // Load the deal when the page opens, and again if the id in the URL changes.
-  // (Hooks must always run in the same order, so they all come before any
-  // early `return` below. That's why the id check is repeated in here.)
-  useEffect(() => {
-    if (!isValidId) return
-
-    // Ignore an answer that arrives after the user has moved to another deal.
-    let ignore = false
-
-    getDeal(id)
-      .then((loadedDeal) => {
-        if (!ignore) setResult({ id, deal: loadedDeal, error: null })
-      })
-      .catch((loadError) => {
-        if (!ignore) setResult({ id, deal: null, error: loadError.message })
-      })
-
-    return () => {
-      ignore = true
-    }
-  }, [id, isValidId])
-
-  if (!isValidId) {
-    return <DealNotFound />
-  }
-
   if (isLoading) {
     return <p className="mt-10 text-center text-gray-500">Loading deal…</p>
   }
-
-  const { deal, error } = result
 
   if (error) {
     return (
@@ -78,6 +39,7 @@ function DealPage() {
   }
 
   const { name, category, image, normalPrice, peopleJoined, priceLevels, endsAt } = deal
+  const { isOpen, stockLeft, firstGroupPrice, shippingPrice } = deal
 
   // Temporary: the backend will send the current price later.
   const currentPrice = getGroupPrice(peopleJoined, priceLevels)
@@ -123,14 +85,27 @@ function DealPage() {
           <PriceLevels priceLevels={priceLevels} currentPrice={currentPrice} />
 
           <div>
-            <button
-              type="button"
-              disabled
-              className="w-full cursor-not-allowed rounded-lg bg-gray-300 px-4 py-3 font-semibold text-gray-600"
-            >
-              Join deal
-            </button>
-            <p className="mt-2 text-center text-sm text-gray-500">Coming soon</p>
+            {isOpen && stockLeft > 0 ? (
+              <Link
+                to={`/deals/${id}/checkout`}
+                className="block w-full rounded-lg bg-emerald-600 px-4 py-3 text-center font-semibold text-white hover:bg-emerald-700"
+              >
+                Join deal for {formatPrice(firstGroupPrice)}
+              </Link>
+            ) : (
+              <button
+                type="button"
+                disabled
+                className="w-full cursor-not-allowed rounded-lg bg-gray-300 px-4 py-3 font-semibold text-gray-600"
+              >
+                {isOpen ? 'Sold out' : 'Deal ended'}
+              </button>
+            )}
+            {isOpen && stockLeft > 0 && (
+              <p className="mt-2 text-center text-sm text-gray-500">
+                {stockLeft} left in stock · plus {formatPrice(shippingPrice)} shipping
+              </p>
+            )}
           </div>
         </div>
       </div>

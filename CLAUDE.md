@@ -31,7 +31,8 @@ Target: finished by **15 January 2027**.
 - [x] `getDeal(id)` in `frontend/src/api/deals.js`
 - [x] 1. Deploy: Render (frontend + backend) and Neon (database), Singapore region. Live at https://tolikart.onrender.com (API: https://tolikart-api.onrender.com)
 - [x] 2. Sign up, login, admin role
-- [ ] **Now:** 3. Checkout with address, Razorpay test payments verified on the backend, My Orders page
+- [x] 3A. Checkout with address, orders, stock, My Orders page, Alembic migrations
+- [ ] **Now:** 3B. Razorpay test payments, verified on the backend
 - [ ] 4. Count paid orders as people joined
 - [ ] 5. Close a deal when it's requested after its timer ends; set the final price and refund each order exactly once (see Design decisions)
 - [ ] 6. Simple admin page
@@ -56,6 +57,10 @@ When I say "bye" or "done for today":
 ## Design decisions
 - **Deals close on request, not by a background job.** The free server sleeps, so a timer job can't be relied on. When a deal is requested after its timer has ended, the backend closes it then.
 - Each deal must be closed and refunded **exactly once**, even if several requests arrive at the same time.
+
+- **Stock frees itself.** An unpaid order holds its item for 15 minutes (never past the deal's end). Items left = `deals.stock` minus paid orders and unpaid orders still in time, so no background job is needed.
+- **Placing an order locks the deal's row** (`FOR UPDATE`), so two buyers can't both get the last item. Anything else that changes orders or stock must take the same lock.
+- **Table changes need an Alembic migration** in `backend/migrations/versions`. Migrations run when the backend starts, on the live site too, and must never delete data.
 
 ## Daily commands (from the project root)
 - `.\start-dev.ps1`: starts the database, then opens backend and frontend windows.

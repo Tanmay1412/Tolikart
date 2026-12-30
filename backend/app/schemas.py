@@ -4,7 +4,8 @@ from typing import Annotated
 from pydantic import BaseModel, ConfigDict, StringConstraints
 from pydantic.alias_generators import to_camel
 
-from app.models import Deal
+from app.models import Deal, Order
+from app.pricing import SHIPPING_PRICE, first_group_price
 
 
 class ApiModel(BaseModel):
@@ -66,10 +67,18 @@ class DealOut(ApiModel):
     price_levels: list[PriceLevelOut]  # largest group first
     people_joined: int
     ends_at: datetime  # UTC
+    is_open: bool  # False once the timer has ended
+    stock_left: int
+
+    # What a buyer pays to join, in paise.
+    first_group_price: int
+    shipping_price: int
+    total_price: int
 
 
-def deal_to_out(deal: Deal) -> DealOut:
+def deal_to_out(deal: Deal, items_taken: int) -> DealOut:
     """Turns a Deal from the database into the shape we send as JSON."""
+    item_price = first_group_price(deal)
     return DealOut(
         id=deal.id,
         name=deal.product.name,
@@ -84,4 +93,65 @@ def deal_to_out(deal: Deal) -> DealOut:
         ],
         people_joined=deal.people_joined,
         ends_at=deal.ends_at.astimezone(timezone.utc),
+        is_open=deal.ends_at > datetime.now(timezone.utc),
+        stock_left=max(deal.stock - items_taken, 0),
+        first_group_price=item_price,
+        shipping_price=SHIPPING_PRICE,
+        total_price=item_price + SHIPPING_PRICE,
+    )
+
+
+class OrderIn(ApiModel):
+    """The checkout form. It has no price: the backend works that out."""
+
+    deal_id: int
+    name: Annotated[
+        str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)
+    ]
+    # An Indian mobile number, without +91.
+    phone: Annotated[
+        str, StringConstraints(strip_whitespace=True, pattern=r"^[6-9][0-9]{9}$")
+    ]
+    address: Annotated[
+        str, StringConstraints(strip_whitespace=True, min_length=10, max_length=300)
+    ]
+    pincode: Annotated[
+        str, StringConstraints(strip_whitespace=True, pattern=r"^[1-9][0-9]{5}$")
+    ]
+
+
+class OrderOut(ApiModel):
+    id: int
+    deal_id: int
+    product_name: str
+    image: str
+    status: str  # pending, paid or expired
+    item_price: int  # paise
+    shipping_price: int  # paise
+    total_price: int  # paise
+    name: str
+    phone: str
+    address: str
+    pincode: str
+    created_at: datetime  # UTC
+    expires_at: datetime  # UTC
+
+
+def order_to_out(order: Order) -> OrderOut:
+    """Turns an Order from the database into the shape we send as JSON."""
+    return OrderOut(
+        id=order.id,
+        deal_id=order.deal_id,
+        product_name=order.deal.product.name,
+        image=order.deal.product.image,
+        status=order.current_status,
+        item_price=order.item_price,
+        shipping_price=order.shipping_price,
+        total_price=order.total_price,
+        name=order.name,
+        phone=order.phone,
+        address=order.address,
+        pincode=order.pincode,
+        created_at=order.created_at.astimezone(timezone.utc),
+        expires_at=order.expires_at.astimezone(timezone.utc),
     )

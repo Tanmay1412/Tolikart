@@ -1,6 +1,6 @@
 # Resets the 8 sample deals by running the seed script (backend\app\seed.py).
 # Use it when the deal timers have run out: every deal gets a fresh end time.
-# Note: it also resets each sample deal's people joined and price levels.
+# Note: it also resets each sample deal's people joined, stock and price levels.
 #
 # The database must be running first (.\start-dev.ps1 or docker compose up -d).
 # Run it from the project folder:  .\reset-deals.ps1
