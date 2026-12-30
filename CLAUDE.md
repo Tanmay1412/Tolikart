@@ -60,7 +60,7 @@ When I say "bye" or "done for today":
 
 - **Stock frees itself.** An unpaid order holds its item for 15 minutes (never past the deal's end). Items left = `deals.stock` minus paid orders and unpaid orders still in time, so no background job is needed.
 - **Placing an order locks the deal's row** (`FOR UPDATE`), so two buyers can't both get the last item. Anything else that changes orders or stock must take the same lock.
-- **A payment counts once.** The backend trusts only results signed by the provider, and repeats change nothing. A payment that arrives after the hold still counts if an item is left and the deal is open; otherwise it's refunded in full.
+- **A payment counts once.** The backend trusts only results signed by the provider, and repeats change nothing. A payment that arrives after the hold still counts if an item is left and the deal is open; otherwise it's refunded in full. Failed attempts are recorded in `failed_payments` and never change the order.
 - **Refunds have two steps** (`backend/app/refunds.py`): `add_refund` saves it in the same commit as the order change, then `send_pending_refunds` sends it and retries if it failed. The database allows one refund per payment. Step 5 must use these.
 - **Table changes need an Alembic migration** in `backend/migrations/versions`. Migrations run when the backend starts, on the live site too, and must never delete data.
 

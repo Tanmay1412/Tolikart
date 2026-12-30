@@ -35,6 +35,7 @@ After checkout, a test payment page offers two buttons: **Pay successfully** and
 
 - The provider **signs** each result (HMAC-SHA256). The backend checks the signature and the amount before marking an order paid.
 - The same result sent twice counts **once**.
+- After a failed payment the buyer can try again. Every failed attempt is recorded, but it never changes a paid order.
 - If a payment arrives after the 15 minutes are up, it still counts if an item is left and the deal is open. Otherwise it's **refunded in full**. Refunds are simulated too.
 - The provider sits behind a small interface (`backend\app\providers\base.py`), so a real one could be added without changing the order code.
 
@@ -217,7 +218,7 @@ tolikart/
 │   │   ├── pricing.py     # What a buyer pays to join
 │   │   ├── security.py    # Password hashing and login tokens
 │   │   ├── make_admin.py  # Makes a user an admin
-│   │   ├── models.py      # Database tables: User, LoginSession, Product, Deal, PriceLevel, Order, Payment, Refund
+│   │   ├── models.py      # Database tables: User, LoginSession, Product, Deal, PriceLevel, Order, Payment, FailedPayment, Refund
 │   │   ├── migrate.py     # Updates the tables when the backend starts
 │   │   ├── schemas.py     # The JSON shape the API sends
 │   │   ├── database.py    # Database connection

@@ -4,6 +4,9 @@ import { paySimulated, startPayment } from '../api/payments.js'
 import { formatDate } from '../utils/formatDate.js'
 import { formatPrice } from '../utils/formatPrice.js'
 
+const cardClass =
+  'mx-auto mt-6 max-w-md overflow-hidden rounded-xl border border-gray-200 bg-white'
+
 // The test payment page. It never asks for card or UPI details.
 // user is undefined while we're still checking, and null when nobody is logged in.
 function PaymentPage({ user }) {
@@ -12,7 +15,9 @@ function PaymentPage({ user }) {
   const navigate = useNavigate()
   const [payment, setPayment] = useState(null)
   const [loadError, setLoadError] = useState(null)
-  const [message, setMessage] = useState(null)
+  const [error, setError] = useState(null)
+  // The order after a failed payment, while its result is on the screen.
+  const [failedOrder, setFailedOrder] = useState(null)
   const [isSending, setIsSending] = useState(false)
   const userId = user?.id
 
@@ -61,31 +66,71 @@ function PaymentPage({ user }) {
   const { reference, order } = payment
 
   async function handlePay(succeed) {
-    setMessage(null)
+    setError(null)
     setIsSending(true)
     try {
       const updatedOrder = await paySimulated(reference, succeed)
-      if (succeed) {
+      if (succeed || updatedOrder.status === 'paid') {
         // My orders shows whether it's paid, or refunded because it came too late.
+        // A failure also ends up here if the order was already paid in another tab.
         navigate('/orders', { replace: true })
         return
       }
-      setMessage(
-        updatedOrder.status === 'pending'
-          ? 'The payment failed. You can try again while your item is held.'
-          : 'The payment failed, and your item is no longer held.',
-      )
+      setFailedOrder(updatedOrder)
     } catch (payError) {
-      setMessage(payError.message)
+      setError(payError.message)
     }
     setIsSending(false)
   }
 
+  const banner = (
+    <p className="bg-amber-100 px-6 py-3 text-center font-semibold text-amber-900">
+      Simulated payment: no real money
+    </p>
+  )
+
+  if (failedOrder) {
+    return (
+      <div className={cardClass}>
+        {banner}
+        <div className="space-y-4 p-6 text-center">
+          <div role="alert" className="rounded-lg bg-red-50 p-6 text-red-700">
+            <p aria-hidden="true" className="text-4xl font-bold">
+              ✕
+            </p>
+            <h2 className="mt-2 text-xl font-semibold">Payment failed. No money was taken.</h2>
+          </div>
+
+          <p className="text-sm text-gray-700">
+            {failedOrder.status === 'pending'
+              ? `Your ${order.productName} is held until ${formatDate(order.expiresAt)}.`
+              : `Your time to pay has run out, so your ${order.productName} is no longer held.`}
+          </p>
+
+          {failedOrder.status === 'pending' ? (
+            <button
+              type="button"
+              onClick={() => setFailedOrder(null)}
+              className="w-full cursor-pointer rounded-lg bg-emerald-600 px-4 py-3 font-semibold text-white hover:bg-emerald-700"
+            >
+              Try again
+            </button>
+          ) : (
+            <Link
+              to={`/deals/${order.dealId}`}
+              className="block w-full rounded-lg bg-emerald-600 px-4 py-3 font-semibold text-white hover:bg-emerald-700"
+            >
+              Back to the deal
+            </Link>
+          )}
+        </div>
+      </div>
+    )
+  }
+
   return (
-    <div className="mx-auto mt-6 max-w-md overflow-hidden rounded-xl border border-gray-200 bg-white">
-      <p className="bg-amber-100 px-6 py-3 text-center font-semibold text-amber-900">
-        Simulated payment: no real money
-      </p>
+    <div className={cardClass}>
+      {banner}
 
       <div className="space-y-4 p-6">
         <div>
@@ -104,9 +149,9 @@ function PaymentPage({ user }) {
           <p className="mt-1">Your item is held until {formatDate(order.expiresAt)}.</p>
         </div>
 
-        {message && (
+        {error && (
           <p role="alert" className="text-sm font-semibold text-red-600">
-            {message}
+            {error}
           </p>
         )}
 

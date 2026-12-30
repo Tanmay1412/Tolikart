@@ -30,10 +30,12 @@ class SimulatedProvider(PaymentProvider):
 
     def pay(self, reference: str, amount: int, succeed: bool) -> dict[str, Any]:
         """Plays the bank: returns a signed result, as the provider's page would."""
+        # A reference can be paid only once, so a success always has the same id.
+        # It can fail many times, so each failure has its own.
+        payment_id = f"pay_{reference}" if succeed else f"fail_{secrets.token_hex(12)}"
         result = {
             "reference": reference,
-            # The same every time, because one reference can be paid only once.
-            "paymentId": f"pay_{reference}",
+            "paymentId": payment_id,
             "amount": amount,
             "status": "succeeded" if succeed else "failed",
         }

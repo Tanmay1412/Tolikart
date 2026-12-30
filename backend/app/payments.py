@@ -5,11 +5,12 @@ from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import select
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from app.auth import CurrentUser
 from app.database import get_db
-from app.models import Deal, Order, Payment
+from app.models import Deal, FailedPayment, Order, Payment
 from app.orders import find_active_buyers
 from app.providers import Provider
 from app.providers.base import InvalidResult
@@ -73,12 +74,28 @@ def confirm_payment(
     if result.amount != payment.amount:
         raise HTTPException(status_code=400, detail="The amount paid is wrong")
 
-    # After a failed payment nothing changes: the buyer can try again.
     if result.succeeded:
         record_payment(db, payment, result.payment_id)
         send_pending_refunds(db, provider, user.id)
+    else:
+        record_failure(db, payment, result.payment_id)
 
     return order_to_out(payment.order)
+
+
+def record_failure(db: Session, payment: Payment, provider_payment_id: str) -> None:
+    """Keeps a record of a failed attempt. It never touches the order or payment."""
+    db.execute(
+        insert(FailedPayment)
+        .values(
+            payment_id=payment.id,
+            provider_payment_id=provider_payment_id,
+            created_at=datetime.now(timezone.utc),
+        )
+        # The same failure sent again is already recorded.
+        .on_conflict_do_nothing(index_elements=["provider_payment_id"])
+    )
+    db.commit()
 
 
 def record_payment(db: Session, payment: Payment, provider_payment_id: str) -> None:

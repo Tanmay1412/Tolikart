@@ -156,6 +156,18 @@ class Payment(Base):
     refund: Mapped["Refund | None"] = relationship(back_populates="payment")
 
 
+class FailedPayment(Base):
+    """One failed attempt to pay. Only a record: it never changes the order."""
+
+    __tablename__ = "failed_payments"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    payment_id: Mapped[int] = mapped_column(ForeignKey("payments.id"), index=True)
+    # unique: the same failure sent twice is recorded once.
+    provider_payment_id: Mapped[str] = mapped_column(unique=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))  # UTC
+
+
 class Refund(Base):
     """Money sent back for one payment, in full or in part."""
 

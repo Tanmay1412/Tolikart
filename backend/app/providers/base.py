@@ -22,7 +22,7 @@ class PaymentResult:
     """A payment result whose signature has been checked."""
 
     reference: str  # what start_payment returned
-    payment_id: str  # the provider's id for the money it took
+    payment_id: str  # the provider's id for this attempt, different for each one
     amount: int  # paise
     succeeded: bool
 

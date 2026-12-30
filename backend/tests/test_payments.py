@@ -5,7 +5,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import func, select
 
 from app.main import app
-from app.models import Order, Payment, Refund
+from app.models import FailedPayment, Payment, Refund
 from app.providers import get_provider
 from app.providers.base import ProviderError
 from app.providers.simulated import SimulatedProvider
@@ -97,12 +97,56 @@ def test_failed_payment_can_be_tried_again(client, deal):
     assert paid.json()["status"] == "paid"
 
 
-def test_old_failure_cannot_undo_a_payment(client, deal):
+def test_every_failed_attempt_is_recorded_once(client, deal, db):
+    reference = order_and_start(client, "asha")
+    first = simulate(client, reference, succeed=False)
+    second = simulate(client, reference, succeed=False)
+    confirm(client, first)
+    confirm(client, second)
+    confirm(client, first)  # sent again
+
+    failures = db.scalars(select(FailedPayment).order_by(FailedPayment.id)).all()
+    assert [f.provider_payment_id for f in failures] == [
+        first["paymentId"],
+        second["paymentId"],
+    ]
+    assert {f.payment_id for f in failures} == {db.scalar(select(Payment.id))}
+
+
+def test_forged_failure_is_not_recorded(client, deal, db):
     reference = order_and_start(client, "asha")
     failure = simulate(client, reference, succeed=False)
-    confirm(client, simulate(client, reference))
 
-    assert confirm(client, failure).json()["status"] == "paid"
+    assert confirm(client, {**failure, "paymentId": "fail_x"}).status_code == 400
+    assert count(db, FailedPayment) == 0
+
+
+@pytest.mark.parametrize("made_before_paying", [True, False])
+def test_failure_never_changes_a_paid_order(client, deal, db, made_before_paying):
+    reference = order_and_start(client, "asha")
+    if made_before_paying:
+        failure = simulate(client, reference, succeed=False)
+    paid = confirm(client, simulate(client, reference)).json()
+    paid_at = db.scalar(select(Payment.paid_at))
+    if not made_before_paying:
+        failure = simulate(client, reference, succeed=False)
+
+    assert confirm(client, failure).json() == paid
+    assert my_orders(client) == [paid]
+    payment = db.scalar(select(Payment))
+    assert (payment.status, payment.paid_at) == ("paid", paid_at)
+    assert payment.provider_payment_id == f"pay_{reference}"
+    assert count(db, FailedPayment) == 1
+    assert count(db, Refund) == 0
+    assert stock_left(client) == 4
+
+
+def test_failure_does_not_extend_the_hold(client, deal, db):
+    reference = order_and_start(client, "asha")
+    before = my_orders(client)[0]["expiresAt"]
+    confirm(client, simulate(client, reference, succeed=False))
+
+    assert my_orders(client)[0]["expiresAt"] == before
 
 
 def test_opening_the_payment_page_twice_starts_one_payment(client, deal, db):
