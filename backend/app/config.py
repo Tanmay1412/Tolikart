@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from pydantic import Field
+from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy import URL, make_url
 
@@ -21,6 +21,8 @@ class Settings(BaseSettings):
     postgres_password: str | None = None
     postgres_db: str | None = None
     external_database_url: str | None = Field(default=None, validation_alias="DATABASE_URL")
+    # Signs simulated payment results. SecretStr hides it if settings are printed.
+    payment_signing_secret: SecretStr | None = None
     # Render sets RENDER=true on its servers.
     on_render: bool = Field(default=False, validation_alias="RENDER")
 

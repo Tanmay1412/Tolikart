@@ -18,7 +18,7 @@ Tolikart is a group-buying store. Each deal has a **timer**, **limited stock** a
 ## Stack
 - `frontend/` — React (JavaScript, not TypeScript), Vite, Tailwind CSS
 - `backend/` — FastAPI, SQLAlchemy, PostgreSQL, pytest (backend work starts in week 2)
-- Payments: **Razorpay test mode only**. Never use live keys.
+- Payments: **simulated** (`backend/app/providers/`), no real money. Razorpay asks for PAN details, so it isn't used. A real provider can be added behind the same interface later, in **test mode only**. Never use live keys, and never ask buyers for card or UPI details.
 - Docker Compose (`docker-compose.yml`) runs the local database only. GitHub Actions come later; don't add it until asked.
 - The developer uses **Windows**: give PowerShell commands (e.g. `.\venv\Scripts\Activate.ps1`, `copy`, backslash paths), not macOS/Linux ones.
 
@@ -32,8 +32,8 @@ Target: finished by **15 January 2027**.
 - [x] 1. Deploy: Render (frontend + backend) and Neon (database), Singapore region. Live at https://tolikart.onrender.com (API: https://tolikart-api.onrender.com)
 - [x] 2. Sign up, login, admin role
 - [x] 3A. Checkout with address, orders, stock, My Orders page, Alembic migrations
-- [ ] **Now:** 3B. Razorpay test payments, verified on the backend
-- [ ] 4. Count paid orders as people joined
+- [x] 3B. Simulated payments with signed results, verified on the backend, and refunds
+- [ ] **Now:** 4. Count paid orders as people joined
 - [ ] 5. Close a deal when it's requested after its timer ends; set the final price and refund each order exactly once (see Design decisions)
 - [ ] 6. Simple admin page
 - [ ] 7. Tests for prices, stock and refunds, GitHub Actions, README screenshots and demo
@@ -60,6 +60,8 @@ When I say "bye" or "done for today":
 
 - **Stock frees itself.** An unpaid order holds its item for 15 minutes (never past the deal's end). Items left = `deals.stock` minus paid orders and unpaid orders still in time, so no background job is needed.
 - **Placing an order locks the deal's row** (`FOR UPDATE`), so two buyers can't both get the last item. Anything else that changes orders or stock must take the same lock.
+- **A payment counts once.** The backend trusts only results signed by the provider, and repeats change nothing. A payment that arrives after the hold still counts if an item is left and the deal is open; otherwise it's refunded in full.
+- **Refunds have two steps** (`backend/app/refunds.py`): `add_refund` saves it in the same commit as the order change, then `send_pending_refunds` sends it and retries if it failed. The database allows one refund per payment. Step 5 must use these.
 - **Table changes need an Alembic migration** in `backend/migrations/versions`. Migrations run when the backend starts, on the live site too, and must never delete data.
 
 ## Daily commands (from the project root)

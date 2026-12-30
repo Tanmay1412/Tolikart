@@ -120,12 +120,18 @@ class OrderIn(ApiModel):
     ]
 
 
+class RefundOut(ApiModel):
+    amount: int  # paise
+    reason: str  # late_payment, deal_cancelled or price_drop
+    status: str  # pending or sent
+
+
 class OrderOut(ApiModel):
     id: int
     deal_id: int
     product_name: str
     image: str
-    status: str  # pending, paid or expired
+    status: str  # pending, paid, expired or refunded
     item_price: int  # paise
     shipping_price: int  # paise
     total_price: int  # paise
@@ -135,10 +141,12 @@ class OrderOut(ApiModel):
     pincode: str
     created_at: datetime  # UTC
     expires_at: datetime  # UTC
+    refund: RefundOut | None
 
 
 def order_to_out(order: Order) -> OrderOut:
     """Turns an Order from the database into the shape we send as JSON."""
+    refund = order.payment.refund if order.payment else None
     return OrderOut(
         id=order.id,
         deal_id=order.deal_id,
@@ -154,4 +162,19 @@ def order_to_out(order: Order) -> OrderOut:
         pincode=order.pincode,
         created_at=order.created_at.astimezone(timezone.utc),
         expires_at=order.expires_at.astimezone(timezone.utc),
+        refund=refund
+        and RefundOut(amount=refund.amount, reason=refund.reason, status=refund.status),
     )
+
+
+class PaymentStartOut(ApiModel):
+    provider: str  # tells the frontend which payment page to show
+    reference: str
+    order: OrderOut
+
+
+class SimulatedPayIn(ApiModel):
+    """Which button was pressed on the test payment page."""
+
+    reference: str
+    succeed: bool

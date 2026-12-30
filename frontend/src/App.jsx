@@ -5,6 +5,7 @@ import Header from './components/Header.jsx'
 import AuthPage from './pages/AuthPage.jsx'
 import CheckoutPage from './pages/CheckoutPage.jsx'
 import MyOrdersPage from './pages/MyOrdersPage.jsx'
+import PaymentPage from './pages/PaymentPage.jsx'
 import ProductListPage from './pages/ProductListPage.jsx'
 import DealPage from './pages/DealPage.jsx'
 
@@ -44,6 +45,7 @@ function App() {
           <Route path="/deals/:id" element={<DealPage />} />
           <Route path="/deals/:id/checkout" element={<CheckoutPage user={user} />} />
           <Route path="/orders" element={<MyOrdersPage user={user} />} />
+          <Route path="/orders/:id/pay" element={<PaymentPage user={user} />} />
           {/* Different keys, so an error on one page doesn't stay on the other. */}
           <Route path="/login" element={<AuthPage key="login" user={user} onLogin={setUser} />} />
           <Route

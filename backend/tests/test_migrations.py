@@ -60,3 +60,29 @@ def test_live_database_is_updated_without_losing_data(empty_database):
     assert tuple(user) == ("asha@example.com", True)
     assert tuple(deal) == (112, 100)
     assert price == 80000
+
+
+def test_orders_survive_the_payments_update(empty_database):
+    run_migrations(empty_database, "0002")
+    with empty_database.begin() as connection:
+        connection.execute(
+            text(
+                "INSERT INTO users (name, email, password_hash, is_admin)"
+                " VALUES ('Asha', 'asha@example.com', 'hash', false);"
+                "INSERT INTO products (name, category, image, normal_price)"
+                " VALUES ('Lamp', 'Home', '/lamp.svg', 99900);"
+                "INSERT INTO deals (product_id, people_joined, ends_at, stock)"
+                " VALUES (1, 112, '2030-01-01T12:00:00Z', 100);"
+                "INSERT INTO orders (user_id, deal_id, status, item_price,"
+                " shipping_price, name, phone, address, pincode, created_at, expires_at)"
+                " VALUES (1, 1, 'pending', 80000, 4900, 'Asha', '9876543210',"
+                " '12 MG Road', '560038', now(), now())"
+            )
+        )
+
+    run_migrations(empty_database)
+
+    assert_matches_models(empty_database)
+    with empty_database.connect() as connection:
+        order = connection.execute(text("SELECT status, item_price FROM orders")).one()
+    assert tuple(order) == ("pending", 80000)

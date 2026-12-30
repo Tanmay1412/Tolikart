@@ -2,16 +2,20 @@ import { useEffect, useState } from 'react'
 import { Link, Navigate } from 'react-router'
 import { getMyOrders } from '../api/orders.js'
 import PriceBreakdown from '../components/PriceBreakdown.jsx'
+import { formatDate } from '../utils/formatDate.js'
+import { formatPrice } from '../utils/formatPrice.js'
 
 const STATUS = {
   pending: { label: 'Waiting for payment', className: 'bg-amber-50 text-amber-800' },
   paid: { label: 'Paid', className: 'bg-emerald-50 text-emerald-700' },
   expired: { label: 'Expired', className: 'bg-gray-100 text-gray-600' },
+  refunded: { label: 'Refunded', className: 'bg-sky-50 text-sky-800' },
 }
 
-// "2026-12-30T10:00:00Z" -> "30 Dec 2026, 3:30 pm" (in the visitor's own time zone)
-function formatDate(text) {
-  return new Date(text).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })
+const REFUND_REASON = {
+  late_payment: 'Your payment arrived after your item was released, so we could not keep the order.',
+  deal_cancelled: 'Not enough people joined, so the deal was cancelled.',
+  price_drop: 'The group reached a lower price.',
 }
 
 function OrderCard({ order }) {
@@ -38,13 +42,30 @@ function OrderCard({ order }) {
       </div>
 
       {order.status === 'pending' && (
-        <p className="mt-3 text-sm text-gray-700">
-          Your item is held until {formatDate(order.expiresAt)}.
-        </p>
+        <div className="mt-3 flex flex-wrap items-center gap-4 text-sm text-gray-700">
+          <p>Your item is held until {formatDate(order.expiresAt)}.</p>
+          <Link
+            to={`/orders/${order.id}/pay`}
+            className="rounded-lg bg-emerald-600 px-4 py-2 font-semibold text-white hover:bg-emerald-700"
+          >
+            Pay now
+          </Link>
+        </div>
       )}
       {order.status === 'expired' && (
         <p className="mt-3 text-sm text-gray-700">
           This order wasn't paid in time, so its item was released.
+        </p>
+      )}
+
+      {order.refund && (
+        <p className="mt-3 rounded-lg bg-sky-50 p-3 text-sm text-sky-900">
+          {REFUND_REASON[order.refund.reason]}{' '}
+          <span className="font-semibold">
+            {order.refund.status === 'sent' ? 'Refunded' : 'Refund on its way'}:{' '}
+            {formatPrice(order.refund.amount)}
+          </span>{' '}
+          (simulated)
         </p>
       )}
 

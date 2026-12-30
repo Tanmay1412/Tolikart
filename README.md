@@ -4,7 +4,7 @@ Tolikart is a group-buying store. Each deal has a **timer**, **limited stock** a
 
 **Live demo:** https://tolikart.onrender.com (the first load may take about a minute on the free plan)
 
-> **Status:** work in progress. Browsing deals, sign up, login, checkout and My Orders work. Payments and settling deals are coming next, so orders can't be paid yet.
+> **Status:** work in progress. Browsing deals, sign up, login, checkout, simulated payments and My Orders work. Settling deals is coming next: "people joined" is still sample data, and deals aren't closed or refunded when their timer ends.
 
 ## How group pricing works
 
@@ -27,6 +27,19 @@ Rules:
 - An unpaid order holds one item for **15 minutes**, then the item goes back into stock.
 - Money is stored as whole **paise** (₹800 = `80000`), never as decimals.
 
+## Payments are simulated
+
+**No real money moves in this project, and it isn't connected to a bank, Razorpay or any other payment company.** Never enter card or UPI details: no page asks for them.
+
+After checkout, a test payment page offers two buttons: **Pay successfully** and **Fail payment**. Behind them, the backend treats the pretend provider the way it would treat a real one:
+
+- The provider **signs** each result (HMAC-SHA256). The backend checks the signature and the amount before marking an order paid.
+- The same result sent twice counts **once**.
+- If a payment arrives after the 15 minutes are up, it still counts if an item is left and the deal is open. Otherwise it's **refunded in full**. Refunds are simulated too.
+- The provider sits behind a small interface (`backend\app\providers\base.py`), so a real one could be added without changing the order code.
+
+What this doesn't show: a real provider also sends results directly to the server (webhooks), charges fees, and takes days to refund.
+
 ## Tech stack
 
 | Part      | Tools                                                          |
@@ -34,7 +47,7 @@ Rules:
 | Frontend  | React (JavaScript), Vite, Tailwind CSS, React Router            |
 | Backend   | Python, FastAPI, SQLAlchemy, Alembic, pytest                   |
 | Database  | PostgreSQL 17, run with Docker Compose                         |
-| Payments  | Razorpay, **test mode only** (planned)                         |
+| Payments  | A **simulated** provider: no real money                        |
 
 ## Set up on Windows
 
@@ -62,6 +75,12 @@ Run these in PowerShell.
 
    ```powershell
    copy backend\.env.example backend\.env
+   ```
+
+   For `PAYMENT_SIGNING_SECRET`, use the long random value this prints:
+
+   ```powershell
+   python -c "import secrets; print(secrets.token_hex(32))"
    ```
 
    `.env` holds secrets and is never committed.
@@ -170,7 +189,7 @@ The backend tests need the database to be running. They use separate databases w
 ```powershell
 cd backend
 .\venv\Scripts\Activate.ps1
-pytest
+python -m pytest
 ```
 
 To test the frontend, check it for mistakes and make sure it builds:
@@ -191,10 +210,14 @@ tolikart/
 │   │   ├── main.py        # API endpoints (/api/health, /api/deals, /api/deals/{id})
 │   │   ├── auth.py        # Sign up, login and logout (/api/auth/...)
 │   │   ├── orders.py      # Placing an order and My Orders (/api/orders)
+│   │   ├── payments.py    # Paying for an order (/api/orders/{id}/payment, /api/payments/confirm)
+│   │   ├── providers/     # The payment provider interface and the simulated provider
+│   │   ├── simulated_payments.py  # The buttons on the test payment page
+│   │   ├── refunds.py     # Sending money back, once per payment
 │   │   ├── pricing.py     # What a buyer pays to join
 │   │   ├── security.py    # Password hashing and login tokens
 │   │   ├── make_admin.py  # Makes a user an admin
-│   │   ├── models.py      # Database tables: User, LoginSession, Product, Deal, PriceLevel, Order
+│   │   ├── models.py      # Database tables: User, LoginSession, Product, Deal, PriceLevel, Order, Payment, Refund
 │   │   ├── migrate.py     # Updates the tables when the backend starts
 │   │   ├── schemas.py     # The JSON shape the API sends
 │   │   ├── database.py    # Database connection
@@ -210,7 +233,7 @@ tolikart/
 │   │   ├── api/           # Functions that call the backend
 │   │   ├── components/    # Reusable pieces of the page
 │   │   ├── hooks/         # Shared page logic (loading a deal)
-│   │   ├── pages/         # The product list, deal page, checkout, My Orders, login and sign up
+│   │   ├── pages/         # The product list, deal page, checkout, payment, My Orders, login and sign up
 │   │   ├── utils/         # Small helper functions
 │   │   ├── App.jsx        # Page routes
 │   │   └── main.jsx       # Entry point

@@ -17,6 +17,8 @@ services:
         value: 3.12.4
       - key: DATABASE_URL
         sync: false # entered in the Render dashboard (Neon connection string)
+      - key: PAYMENT_SIGNING_SECRET
+        generateValue: true # Render makes a random secret and keeps it
 
   # Frontend: the built React app, served as static files
   - type: web

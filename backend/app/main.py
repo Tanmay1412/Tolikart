@@ -1,7 +1,9 @@
+import logging
 from contextlib import asynccontextmanager
 from typing import Annotated
 
-from fastapi import Depends, FastAPI, HTTPException
+from fastapi import Depends, FastAPI, HTTPException, Request
+from fastapi.responses import JSONResponse
 from sqlalchemy import select, text
 from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session, joinedload, selectinload
@@ -12,7 +14,12 @@ from app.migrate import run_migrations
 from app.models import Deal
 from app.orders import count_items_taken
 from app.orders import router as orders_router
+from app.payments import router as payments_router
+from app.providers.base import ProviderError
 from app.schemas import DealOut, deal_to_out
+from app.simulated_payments import router as simulated_payments_router
+
+logger = logging.getLogger(__name__)
 
 
 @asynccontextmanager
@@ -27,6 +34,17 @@ async def lifespan(app: FastAPI):
 app = FastAPI(title="Tolikart API", lifespan=lifespan)
 app.include_router(auth_router)
 app.include_router(orders_router)
+app.include_router(payments_router)
+app.include_router(simulated_payments_router)
+
+
+@app.exception_handler(ProviderError)
+def payments_unavailable(request: Request, error: ProviderError) -> JSONResponse:
+    logger.error("Payment provider error: %s", error)
+    return JSONResponse(
+        status_code=503, content={"detail": "Payments aren't available right now"}
+    )
+
 
 # Endpoints that need the database take a parameter of this type.
 DbSession = Annotated[Session, Depends(get_db)]

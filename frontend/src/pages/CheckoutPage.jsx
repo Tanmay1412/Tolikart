@@ -64,8 +64,8 @@ function CheckoutPage({ user }) {
     setSendError(null)
     setIsSending(true)
     try {
-      await placeOrder(deal.id, form)
-      navigate('/orders', { replace: true })
+      const order = await placeOrder(deal.id, form)
+      navigate(`/orders/${order.id}/pay`, { replace: true })
     } catch (orderError) {
       setSendError(orderError.message)
       setIsSending(false)
@@ -152,11 +152,11 @@ function CheckoutPage({ user }) {
             disabled={isSending}
             className="w-full cursor-pointer rounded-lg bg-emerald-600 px-4 py-3 font-semibold text-white hover:bg-emerald-700 disabled:cursor-default disabled:bg-gray-300"
           >
-            {isSending ? 'Please wait…' : 'Place order'}
+            {isSending ? 'Please wait…' : 'Continue to payment'}
           </button>
           <p className="text-center text-sm text-gray-500">
-            Online payment isn't ready yet, so you won't be charged. Your order holds one item for
-            up to 15 minutes, then releases it.
+            Payments are simulated, so no real money is taken. Your item is held for up to 15
+            minutes while you pay.
           </p>
         </form>
 

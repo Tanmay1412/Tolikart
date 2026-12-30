@@ -1,3 +1,5 @@
+import time
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 
 import pytest
@@ -9,6 +11,8 @@ from app.config import settings
 from app.database import get_db
 from app.main import app
 from app.models import Base, Deal, PriceLevel, Product
+from app.providers import get_provider
+from app.providers.simulated import SimulatedProvider
 
 # Tests never use the development database, only this separate one.
 TEST_DB = f"{settings.postgres_db}_test"
@@ -81,8 +85,52 @@ def deal(db):
 
 
 @pytest.fixture
-def client(db):
-    """Calls the API, with get_db replaced so it uses the test database."""
+def provider():
+    """The simulated payment provider, with a secret only the tests use."""
+    return SimulatedProvider("secret-for-tests")
+
+
+@pytest.fixture
+def client(db, provider):
+    """Calls the API, using the test database and the test provider."""
     app.dependency_overrides[get_db] = lambda: db
+    app.dependency_overrides[get_provider] = lambda: provider
     yield TestClient(app)
+    app.dependency_overrides.clear()
+
+
+@pytest.fixture
+def run_together(db, deal, provider, test_engine):
+    """Returns a function that runs several requests at exactly the same time."""
+
+    # Like the real server: every request has its own database connection.
+    def separate_sessions():
+        with Session(test_engine) as session:
+            yield session
+
+    def run(requests):
+        with ThreadPoolExecutor(len(requests)) as pool:
+            with Session(test_engine) as blocker:
+                # Hold the deal's lock, so every request has to stop and wait for it.
+                blocker.get(Deal, deal.id, with_for_update=True)
+                results = [pool.submit(request) for request in requests]
+                wait_until_blocked(len(requests))
+                # Leaving this block releases the lock: now they really compete.
+            return [result.result(timeout=20) for result in results]
+
+    def wait_until_blocked(count):
+        waiting = text(
+            "SELECT count(*) FROM pg_stat_activity"
+            " WHERE datname = current_database() AND wait_event_type = 'Lock'"
+        )
+        for _ in range(100):
+            with test_engine.connect() as connection:
+                if connection.scalar(waiting) == count:
+                    return
+            time.sleep(0.05)
+        pytest.fail("The requests never waited for the deal's lock")
+
+    app.dependency_overrides[get_db] = separate_sessions
+    app.dependency_overrides[get_provider] = lambda: provider
+    yield run
     app.dependency_overrides.clear()

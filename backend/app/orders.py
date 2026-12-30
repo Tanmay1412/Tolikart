@@ -9,8 +9,10 @@ from sqlalchemy.orm import Session, joinedload
 
 from app.auth import CurrentUser
 from app.database import get_db
-from app.models import Deal, Order
+from app.models import Deal, Order, Payment
 from app.pricing import SHIPPING_PRICE, first_group_price
+from app.providers import Provider
+from app.refunds import send_pending_refunds
 from app.schemas import OrderIn, OrderOut, order_to_out
 
 # How long an unpaid order keeps its item.
@@ -41,6 +43,28 @@ def count_items_taken(db: Session) -> dict[int, int]:
     return {deal_id: count for deal_id, count in db.execute(query)}
 
 
+def find_active_buyers(db: Session, deal: Deal, now: datetime) -> list[int]:
+    """Returns the user id behind every item of this deal that is taken.
+
+    Call it only while holding the deal's lock.
+    """
+    # Mark orders whose time is up, so the same person can order again.
+    db.execute(
+        update(Order)
+        .where(
+            Order.deal_id == deal.id,
+            Order.status == "pending",
+            Order.expires_at <= now,
+        )
+        .values(status="expired")
+    )
+    # Every order still pending or paid now holds an item.
+    query = select(Order.user_id).where(
+        Order.deal_id == deal.id, Order.status.in_(["pending", "paid"])
+    )
+    return list(db.scalars(query))
+
+
 @router.post("", status_code=201)
 def place_order(data: OrderIn, user: CurrentUser, db: DbSession) -> OrderOut:
     """Reserves one item for the logged-in user, waiting for payment."""
@@ -55,28 +79,12 @@ def place_order(data: OrderIn, user: CurrentUser, db: DbSession) -> OrderOut:
     if deal.ends_at <= now:
         raise HTTPException(status_code=409, detail="This deal has ended")
 
-    # Mark orders whose time is up, so the same person can order again.
-    db.execute(
-        update(Order)
-        .where(
-            Order.deal_id == deal.id,
-            Order.status == "pending",
-            Order.expires_at <= now,
-        )
-        .values(status="expired")
-    )
-
-    # Every order still pending or paid now holds an item.
-    active_user_ids = db.scalars(
-        select(Order.user_id).where(
-            Order.deal_id == deal.id, Order.status.in_(["pending", "paid"])
-        )
-    ).all()
-    if user.id in active_user_ids:
+    buyers = find_active_buyers(db, deal, now)
+    if user.id in buyers:
         raise HTTPException(
             status_code=409, detail="You already have an order for this deal"
         )
-    if len(active_user_ids) >= deal.stock:
+    if len(buyers) >= deal.stock:
         raise HTTPException(status_code=409, detail="This deal is sold out")
 
     order = Order(
@@ -100,12 +108,20 @@ def place_order(data: OrderIn, user: CurrentUser, db: DbSession) -> OrderOut:
 
 
 @router.get("")
-def list_my_orders(user: CurrentUser, db: DbSession) -> list[OrderOut]:
+def list_my_orders(
+    user: CurrentUser, db: DbSession, provider: Provider
+) -> list[OrderOut]:
     """Returns the logged-in user's own orders, newest first."""
+    # Usually there are none. This retries any that failed before.
+    send_pending_refunds(db, provider, user.id)
+
     query = (
         select(Order)
         .where(Order.user_id == user.id)
-        .options(joinedload(Order.deal).joinedload(Deal.product))
+        .options(
+            joinedload(Order.deal).joinedload(Deal.product),
+            joinedload(Order.payment).joinedload(Payment.refund),
+        )
         .order_by(Order.id.desc())
     )
     return [order_to_out(order) for order in db.scalars(query)]

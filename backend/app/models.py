@@ -87,7 +87,8 @@ class Order(Base):
     __tablename__ = "orders"
     __table_args__ = (
         CheckConstraint(
-            "status IN ('pending', 'paid', 'expired')", name="orders_status_check"
+            "status IN ('pending', 'paid', 'expired', 'refunded')",
+            name="orders_status_check",
         ),
         # The database itself refuses a second active order.
         Index(
@@ -118,6 +119,7 @@ class Order(Base):
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))  # UTC
 
     deal: Mapped["Deal"] = relationship()
+    payment: Mapped["Payment | None"] = relationship(back_populates="order")
 
     @property
     def total_price(self) -> int:
@@ -129,3 +131,51 @@ class Order(Base):
         if self.status == "pending" and self.expires_at <= datetime.now(timezone.utc):
             return "expired"
         return self.status
+
+
+class Payment(Base):
+    """The payment for one order. A failed attempt can be retried on the same row."""
+
+    __tablename__ = "payments"
+    __table_args__ = (
+        CheckConstraint("status IN ('created', 'paid')", name="payments_status_check"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    order_id: Mapped[int] = mapped_column(ForeignKey("orders.id"), unique=True)
+    provider: Mapped[str]
+    reference: Mapped[str] = mapped_column(unique=True)  # from the provider
+    # The provider's id for the money it took. Needed for refunds.
+    provider_payment_id: Mapped[str | None] = mapped_column(unique=True)
+    amount: Mapped[int]  # paise
+    status: Mapped[str]
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))  # UTC
+    paid_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))  # UTC
+
+    order: Mapped["Order"] = relationship(back_populates="payment")
+    refund: Mapped["Refund | None"] = relationship(back_populates="payment")
+
+
+class Refund(Base):
+    """Money sent back for one payment, in full or in part."""
+
+    __tablename__ = "refunds"
+    __table_args__ = (
+        CheckConstraint("amount > 0", name="refunds_amount_check"),
+        CheckConstraint(
+            "reason IN ('late_payment', 'deal_cancelled', 'price_drop')",
+            name="refunds_reason_check",
+        ),
+        CheckConstraint("status IN ('pending', 'sent')", name="refunds_status_check"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    # unique: the database itself refuses a second refund for the same payment.
+    payment_id: Mapped[int] = mapped_column(ForeignKey("payments.id"), unique=True)
+    amount: Mapped[int]  # paise
+    reason: Mapped[str]
+    status: Mapped[str]
+    provider_refund_id: Mapped[str | None] = mapped_column(unique=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))  # UTC
+
+    payment: Mapped["Payment"] = relationship(back_populates="refund")
