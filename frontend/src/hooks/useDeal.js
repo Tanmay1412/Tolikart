@@ -5,7 +5,7 @@ import { pollWhileVisible } from '../utils/pollWhileVisible.js'
 // Loads one deal for a page. Returns { isLoading, deal, error }.
 // deal is null when it doesn't exist.
 //
-// refreshEvery - milliseconds between refreshes while the deal is open.
+// refreshEvery - milliseconds between refreshes until the deal has its final result.
 //                Leave it out to load the deal only once.
 export function useDeal(id, refreshEvery) {
   // Deal ids are whole numbers. For /deals/abc the backend answers 422, not
@@ -35,12 +35,12 @@ export function useDeal(id, refreshEvery) {
     }
   }, [id, isValidId])
 
-  // Once the deal has ended its numbers can't change, so stop asking.
-  const isOpen = result?.id === id && result.deal?.isOpen === true
+  // A closed deal never changes, so stop asking once it has a result.
+  const canChange = result?.id === id && Boolean(result.deal) && !result.deal.result
 
-  // Keep an open deal up to date. If a refresh fails, the last answer stays on the page.
+  // Keep the deal up to date. If a refresh fails, the last answer stays on the page.
   useEffect(() => {
-    if (!refreshEvery || !isOpen) return
+    if (!refreshEvery || !canChange) return
 
     let ignore = false
 
@@ -53,7 +53,7 @@ export function useDeal(id, refreshEvery) {
       ignore = true
       stopPolling()
     }
-  }, [id, isOpen, refreshEvery])
+  }, [id, canChange, refreshEvery])
 
   if (!isValidId) return { isLoading: false, deal: null, error: null }
 

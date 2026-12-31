@@ -12,7 +12,7 @@ from app.database import get_db
 from app.main import app
 from app.models import Base, Deal, PriceLevel, Product
 from app.providers import get_provider
-from app.providers.simulated import SimulatedProvider
+from tests.helpers import CountingProvider
 
 # Tests never use the development database, only this separate one.
 TEST_DB = f"{settings.postgres_db}_test"
@@ -87,7 +87,7 @@ def deal(db):
 @pytest.fixture
 def provider():
     """The simulated payment provider, with a secret only the tests use."""
-    return SimulatedProvider("secret-for-tests")
+    return CountingProvider()
 
 
 @pytest.fixture
@@ -108,13 +108,17 @@ def run_together(db, deal, provider, test_engine):
         with Session(test_engine) as session:
             yield session
 
-    def run(requests):
+    def run(requests, while_locked=None):
+        """while_locked(session) makes a change just before the lock is released."""
         with ThreadPoolExecutor(len(requests)) as pool:
             with Session(test_engine) as blocker:
                 # Hold the deal's lock, so every request has to stop and wait for it.
                 blocker.get(Deal, deal.id, with_for_update=True)
                 results = [pool.submit(request) for request in requests]
                 wait_until_blocked(len(requests))
+                if while_locked:
+                    while_locked(blocker)
+                    blocker.commit()
                 # Leaving this block releases the lock: now they really compete.
             return [result.result(timeout=20) for result in results]
 

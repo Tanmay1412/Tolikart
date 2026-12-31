@@ -86,3 +86,39 @@ def test_orders_survive_the_payments_update(empty_database):
     with empty_database.connect() as connection:
         order = connection.execute(text("SELECT status, item_price FROM orders")).one()
     assert tuple(order) == ("pending", 80000)
+
+
+def test_deals_and_orders_survive_the_closing_update(empty_database):
+    run_migrations(empty_database, "0004")
+    with empty_database.begin() as connection:
+        connection.execute(
+            text(
+                "INSERT INTO users (name, email, password_hash, is_admin)"
+                " VALUES ('Asha', 'asha@example.com', 'hash', false);"
+                "INSERT INTO products (name, category, image, normal_price)"
+                " VALUES ('Lamp', 'Home', '/lamp.svg', 99900);"
+                "INSERT INTO deals (product_id, people_joined, ends_at, stock)"
+                " VALUES (1, 34, '2020-01-01T12:00:00Z', 100);"
+                "INSERT INTO orders (user_id, deal_id, status, item_price,"
+                " shipping_price, name, phone, address, pincode, created_at, expires_at)"
+                " VALUES (1, 1, 'paid', 80000, 4900, 'Asha', '9876543210',"
+                " '12 MG Road', '560038', now(), now());"
+                "INSERT INTO payments (order_id, provider, reference,"
+                " provider_payment_id, amount, status, created_at, paid_at)"
+                " VALUES (1, 'simulated', 'sim_1', 'pay_1', 84900, 'paid', now(), now())"
+            )
+        )
+        tables = ["users", "products", "orders", "payments"]
+        before = [connection.execute(text(f"SELECT * FROM {t}")).all() for t in tables]
+
+    run_migrations(empty_database)
+
+    assert_matches_models(empty_database)
+    with empty_database.connect() as connection:
+        after = [connection.execute(text(f"SELECT * FROM {t}")).all() for t in tables]
+        deal = connection.execute(
+            text("SELECT people_joined, stock, closed_at, result FROM deals")
+        ).one()
+    assert after == before
+    # Even an ended deal isn't closed by the update: its first visitor does that.
+    assert tuple(deal) == (34, 100, None, None)

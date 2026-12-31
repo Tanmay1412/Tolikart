@@ -2,9 +2,11 @@
 
 from datetime import datetime, timedelta, timezone
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 
 from app.models import Order
+from app.providers.base import ProviderError
+from app.providers.simulated import SimulatedProvider
 
 DELIVERY = {
     "name": "Asha Rao",
@@ -44,3 +46,59 @@ def let_hold_run_out(db):
     newest = db.scalar(select(Order).order_by(Order.id.desc()))
     newest.expires_at = datetime.now(timezone.utc) - timedelta(seconds=1)
     db.commit()
+
+
+def end_deal(db, deal):
+    """Lets the deal's timer run out."""
+    deal.ends_at = datetime.now(timezone.utc) - timedelta(seconds=1)
+    db.commit()
+
+
+def start(client, order_id):
+    return client.post(f"/api/orders/{order_id}/payment")
+
+
+def simulate(client, reference, succeed=True):
+    """Presses a button on the test payment page. Returns the signed result."""
+    response = client.post(
+        "/api/simulated-provider/pay", json={"reference": reference, "succeed": succeed}
+    )
+    assert response.status_code == 200
+    return response.json()
+
+
+def confirm(client, result):
+    return client.post("/api/payments/confirm", json=result)
+
+
+def order_and_start(client, name):
+    """Logs in a new user, orders, and opens the payment page. Returns the reference."""
+    log_in_as(client, name)
+    order_id = order(client).json()["id"]
+    return start(client, order_id).json()["reference"]
+
+
+def my_orders(client):
+    return client.get("/api/orders").json()
+
+
+def count(db, table):
+    return db.scalar(select(func.count()).select_from(table))
+
+
+class CountingProvider(SimulatedProvider):
+    """Remembers the refunds it was asked for, and can be told to fail."""
+
+    def __init__(self):
+        super().__init__("secret-for-tests")
+        self.is_down = False
+        self.loses_answers = False
+        self.refunds = []
+
+    def refund(self, payment_id, amount, key):
+        if self.is_down:
+            raise ProviderError("down")
+        self.refunds.append((payment_id, amount, key))
+        if self.loses_answers:
+            raise ProviderError("sent the money, but the answer got lost")
+        return super().refund(payment_id, amount, key)

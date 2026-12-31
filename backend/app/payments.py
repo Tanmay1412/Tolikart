@@ -9,6 +9,7 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from app.auth import CurrentUser
+from app.closing import settle_deals
 from app.database import get_db
 from app.models import Deal, FailedPayment, Order, Payment
 from app.orders import find_active_buyers
@@ -34,6 +35,8 @@ def start_payment(
     order_id: int, user: CurrentUser, db: DbSession, provider: Provider
 ) -> PaymentStartOut:
     """Starts the payment for an order, or returns the one already started."""
+    settle_deals(db, provider)
+
     # Locked, so opening the page twice can't start two payments.
     order = db.get(Order, order_id, with_for_update=True)
     if order is None or order.user_id != user.id:
@@ -68,6 +71,8 @@ def confirm_payment(
     except InvalidResult:
         raise HTTPException(status_code=400, detail="This payment can't be verified")
 
+    settle_deals(db, provider)
+
     payment = db.scalar(select(Payment).where(Payment.reference == result.reference))
     if payment is None or payment.order.user_id != user.id:
         raise HTTPException(status_code=404, detail="Payment not found")
@@ -76,7 +81,7 @@ def confirm_payment(
 
     if result.succeeded:
         record_payment(db, payment, result.payment_id)
-        send_pending_refunds(db, provider, user.id)
+        send_pending_refunds(db, provider)
     else:
         record_failure(db, payment, result.payment_id)
 
@@ -101,7 +106,8 @@ def record_failure(db: Session, payment: Payment, provider_payment_id: str) -> N
 def record_payment(db: Session, payment: Payment, provider_payment_id: str) -> None:
     """Marks an order paid, or refunds it if the payment came too late."""
     order = payment.order
-    # The same lock as placing an order. Repeated confirmations also wait here.
+    # The same lock as placing an order and closing the deal. Repeated
+    # confirmations also wait here.
     deal = db.get(Deal, order.deal_id, with_for_update=True, populate_existing=True)
     # Read these again: they may have changed while we waited.
     db.refresh(order)
@@ -116,7 +122,10 @@ def record_payment(db: Session, payment: Payment, provider_payment_id: str) -> N
     payment.provider_payment_id = provider_payment_id
     payment.paid_at = now
 
-    if order.current_status == "pending" or can_still_join(db, deal, order, now):
+    # Once the timer has ended, no payment counts, even if the deal isn't closed yet.
+    if deal.is_open and (
+        order.current_status == "pending" or can_still_join(db, deal, order, now)
+    ):
         order.status = "paid"
     else:
         order.status = "refunded"
@@ -127,9 +136,6 @@ def record_payment(db: Session, payment: Payment, provider_payment_id: str) -> N
 
 def can_still_join(db: Session, deal: Deal, order: Order, now: datetime) -> bool:
     """After the hold has run out: is there still a place for this order?"""
-    if deal.ends_at <= now:
-        return False
-
     buyers = find_active_buyers(db, deal, now)
     # They may have placed a newer order for this deal in the meantime.
     return order.user_id not in buyers and len(buyers) < deal.stock

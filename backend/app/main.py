@@ -9,12 +9,14 @@ from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session, joinedload, selectinload
 
 from app.auth import router as auth_router
+from app.closing import settle_deals
 from app.database import engine, get_db
 from app.migrate import run_migrations
 from app.models import Deal
 from app.orders import OrderCounts, count_orders
 from app.orders import router as orders_router
 from app.payments import router as payments_router
+from app.providers import Provider
 from app.providers.base import ProviderError
 from app.schemas import DealOut, deal_to_out
 from app.simulated_payments import router as simulated_payments_router
@@ -62,13 +64,17 @@ def health(db: DbSession):
 
 
 @app.get("/api/deals")
-def list_deals(db: DbSession) -> list[DealOut]:
-    """Returns every deal with its product and price levels."""
+def list_deals(db: DbSession, provider: Provider) -> list[DealOut]:
+    """Returns the current round of every product, with its price levels."""
+    settle_deals(db, provider)
+
     query = (
         select(Deal)
         # Load the linked rows now, instead of running extra queries per deal.
         .options(joinedload(Deal.product), selectinload(Deal.price_levels))
-        .order_by(Deal.id)
+        .where(Deal.closed_at.is_(None))
+        # By product, so a new round keeps its place in the list.
+        .order_by(Deal.product_id)
     )
     deals = db.scalars(query).all()
 
@@ -78,8 +84,10 @@ def list_deals(db: DbSession) -> list[DealOut]:
 
 
 @app.get("/api/deals/{deal_id}")
-def get_deal(deal_id: int, db: DbSession) -> DealOut:
-    """Returns one deal, or 404 if it doesn't exist."""
+def get_deal(deal_id: int, db: DbSession, provider: Provider) -> DealOut:
+    """Returns one deal, open or closed, or 404 if it doesn't exist."""
+    settle_deals(db, provider)
+
     deal = db.get(Deal, deal_id)
 
     if deal is None:

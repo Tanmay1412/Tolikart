@@ -4,7 +4,7 @@ Tolikart is a group-buying store. Each deal has a **timer**, **limited stock** a
 
 **Live demo:** https://tolikart.onrender.com (the first load may take about a minute on the free plan)
 
-> **Status:** work in progress. Browsing deals, sign up, login, checkout, simulated payments and My Orders work. Settling deals is coming next: deals aren't closed or refunded when their timer ends yet.
+> **Status:** work in progress. Browsing deals, sign up, login, checkout, simulated payments, My Orders, and closing deals with their refunds all work. A simple admin page is coming next.
 
 > **Demo store: starting numbers are sample data.** Each deal starts with a made-up number of people, so the store doesn't look empty. Every real paid order adds one to it.
 
@@ -13,13 +13,15 @@ Tolikart is a group-buying store. Each deal has a **timer**, **limited stock** a
 Example deal: the first group price is ₹800, and it drops to ₹600 at 50 buyers.
 
 1. A buyer pays the **first group price** (₹800) plus a fixed ₹49 for shipping when they join.
-2. When the timer ends, Tolikart counts the **paid** orders:
+2. When the timer ends, the **people joined** number on the site decides the result:
 
-   | Paid orders  | Outcome                                                       |
-   |--------------|---------------------------------------------------------------|
-   | fewer than 10 | The deal is cancelled and everyone gets a full refund        |
+   | People joined | Outcome                                                      |
+   |---------------|--------------------------------------------------------------|
+   | fewer than 10 | The deal is cancelled and everyone gets a full refund, including shipping |
    | 10–49        | The final price stays ₹800, no refund                         |
    | 50 or more   | The final price drops to ₹600, and each buyer gets ₹200 back  |
+
+3. The product then gets a **new round**: a new deal that lasts 3 to 14 days. The old deal's page keeps showing its final result.
 
 Rules:
 
@@ -29,6 +31,15 @@ Rules:
 - Prices are calculated **on the backend only**. The frontend just shows them.
 - An unpaid order holds one item for **15 minutes**, then the item goes back into stock.
 - Money is stored as whole **paise** (₹800 = `80000`), never as decimals.
+
+## How a deal closes
+
+There is no background job, because the free server sleeps when nobody visits. Instead, the first request after the timer ends closes the deal: opening the deal list, a deal, My Orders, checkout or a payment.
+
+- **Exactly once:** the backend locks the deal's row and checks that it's still open. Visitors who arrive at the same moment wait for the lock, then find it already closed.
+- **All or nothing:** the result, the refunds and the new round are saved in one database transaction. The result never changes afterwards.
+- **Late buyers:** unpaid orders expire when the deal closes. A payment that arrives after the timer ends is refunded in full.
+- **Failed refunds:** a refund is saved first and sent second. If sending fails, it stays pending and later requests try again. Each refund always uses the same key, so the provider can tell a retry from a new refund and doesn't pay twice.
 
 ## Payments are simulated
 
@@ -140,17 +151,17 @@ docker compose stop
 
 ### Reset the sample deals
 
-Deal timers run out. The sample deals end between 3 and 14 days after each reset. To give all 8 fresh end times on your own computer, run this while the database is running:
+You don't need this to keep deals open: when one ends, a new round starts by itself. To give all 8 open deals fresh end times on your own computer, run this while the database is running:
 
 ```powershell
 .\reset-deals.ps1
 ```
 
-This also resets the sample deals' starting numbers, stock and price levels. Orders are kept, so paid orders still count as people joined.
+This also resets the open deals' starting numbers, stock and price levels. Orders are kept, so paid orders still count as people joined. A deal whose timer has already ended is closed instead of reopened, and closed deals are never changed.
 
 ### Refresh the live deals
 
-The live site uses its own database on Neon, so it needs its own refresh. Do this **about once a week**: after 14 days without a refresh, every live deal has ended.
+The live site uses its own database on Neon. It doesn't need regular refreshes, because ended deals get a new round by themselves. Do this only to reset the open deals to their sample values:
 
 1. In the Neon dashboard, open the project, click **Connect** and copy the connection string. It contains the password, so never commit or share it.
 2. From the project folder, run these one at a time in PowerShell. Paste the connection string when asked:
@@ -217,8 +228,9 @@ tolikart/
 │   │   ├── payments.py    # Paying for an order (/api/orders/{id}/payment, /api/payments/confirm)
 │   │   ├── providers/     # The payment provider interface and the simulated provider
 │   │   ├── simulated_payments.py  # The buttons on the test payment page
+│   │   ├── closing.py     # Closing a deal when its timer has ended, and opening the next round
 │   │   ├── refunds.py     # Sending money back, once per payment
-│   │   ├── pricing.py     # What a buyer pays to join
+│   │   ├── pricing.py     # What a buyer pays to join, and the group price
 │   │   ├── security.py    # Password hashing and login tokens
 │   │   ├── make_admin.py  # Makes a user an admin
 │   │   ├── models.py      # Database tables: User, LoginSession, Product, Deal, PriceLevel, Order, Payment, FailedPayment, Refund

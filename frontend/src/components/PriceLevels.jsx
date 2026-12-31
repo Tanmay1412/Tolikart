@@ -1,8 +1,8 @@
 import { formatPrice } from '../utils/formatPrice.js'
 
 // The table of group sizes and prices.
-// The active level is the one whose price matches the current group price.
-function PriceLevels({ priceLevels, currentPrice }) {
+// The active level is the one whose price matches the current (or final) group price.
+function PriceLevels({ priceLevels, currentPrice, activeLabel }) {
   return (
     <table className="w-full text-left text-sm">
       <thead>
@@ -25,7 +25,7 @@ function PriceLevels({ priceLevels, currentPrice }) {
               }
             >
               <td className="px-3 py-2">
-                {level.people}+ people{isActive && ' (current)'}
+                {level.people}+ people{isActive && ` (${activeLabel})`}
               </td>
               <td className="px-3 py-2 text-right">{formatPrice(level.price)}</td>
             </tr>

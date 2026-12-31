@@ -48,10 +48,34 @@ class Product(Base):
 
 
 class Deal(Base):
-    """A group-buying offer for one product, with a timer."""
+    """One round of group buying for a product, with a timer.
+
+    When it ends it's closed, and the product gets a new round (see closing.py).
+    """
 
     __tablename__ = "deals"
-    __table_args__ = (CheckConstraint("stock >= 0", name="deals_stock_check"),)
+    __table_args__ = (
+        CheckConstraint("stock >= 0", name="deals_stock_check"),
+        CheckConstraint(
+            "result IN ('cancelled', 'first_price', 'lower_price')",
+            name="deals_result_check",
+        ),
+        # The result is saved completely or not at all.
+        CheckConstraint(
+            "(closed_at IS NULL) = (result IS NULL)"
+            " AND (closed_at IS NULL) = (final_people IS NULL)"
+            " AND (final_price IS NOT NULL)"
+            " = (result IS NOT NULL AND result <> 'cancelled')",
+            name="deals_closed_check",
+        ),
+        # The database itself refuses a second open round.
+        Index(
+            "one_open_deal_per_product",
+            "product_id",
+            unique=True,
+            postgresql_where=text("closed_at IS NULL"),
+        ),
+    )
 
     id: Mapped[int] = mapped_column(primary_key=True)
     product_id: Mapped[int] = mapped_column(ForeignKey("products.id"))
@@ -62,11 +86,21 @@ class Deal(Base):
     stock: Mapped[int]  # items in total, including the ones already ordered
     ends_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))  # UTC
 
+    # Empty until the deal is closed. After that they never change.
+    closed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))  # UTC
+    final_people: Mapped[int | None]
+    result: Mapped[str | None]
+    final_price: Mapped[int | None]  # paise, empty if the deal was cancelled
+
     product: Mapped["Product"] = relationship(back_populates="deals")
     # Largest group first, the same order the frontend uses.
     price_levels: Mapped[list["PriceLevel"]] = relationship(
         back_populates="deal", order_by="PriceLevel.people.desc()"
     )
+
+    @property
+    def is_open(self) -> bool:
+        return self.closed_at is None and self.ends_at > datetime.now(timezone.utc)
 
 
 class PriceLevel(Base):

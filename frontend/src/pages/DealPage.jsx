@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import { Link, useParams } from 'react-router'
 import Countdown from '../components/Countdown.jsx'
 import DealNotFound from '../components/DealNotFound.jsx'
+import DealResult from '../components/DealResult.jsx'
 import GroupProgress from '../components/GroupProgress.jsx'
 import PriceLevels from '../components/PriceLevels.jsx'
 import { useDeal } from '../hooks/useDeal.js'
@@ -41,10 +42,11 @@ function DealPage() {
   }
 
   const { name, category, image, normalPrice, peopleJoined, priceLevels, endsAt } = deal
-  const { isOpen, stockLeft, firstGroupPrice, shippingPrice } = deal
+  const { isOpen, stockLeft, firstGroupPrice, shippingPrice, result, finalPrice } = deal
 
   // Temporary: the backend will send the current price later.
-  const currentPrice = getGroupPrice(peopleJoined, priceLevels)
+  // A closed deal already has its final price from the backend.
+  const currentPrice = result ? finalPrice : getGroupPrice(peopleJoined, priceLevels)
 
   // Levels go from largest to smallest group, so the last one is the first to unlock.
   const firstLevel = priceLevels[priceLevels.length - 1]
@@ -69,7 +71,9 @@ function DealPage() {
             <h2 className="mt-1 text-2xl font-semibold text-gray-900">{name}</h2>
 
             <p className="mt-3 text-sm text-gray-400 line-through">{formatPrice(normalPrice)}</p>
-            {currentPrice === null ? (
+            {result === 'cancelled' ? (
+              <p className="text-lg font-bold text-gray-700">Deal cancelled</p>
+            ) : currentPrice === null ? (
               <p className="text-lg font-bold text-emerald-600">
                 {peopleNeeded} more {peopleNeeded === 1 ? 'person' : 'people'} needed to unlock the
                 group price
@@ -77,14 +81,24 @@ function DealPage() {
             ) : (
               <>
                 <p className="text-3xl font-bold text-emerald-600">{formatPrice(currentPrice)}</p>
-                <p className="text-sm text-gray-500">Current group price</p>
+                <p className="text-sm text-gray-500">
+                  {result ? 'Final price' : 'Current group price'}
+                </p>
               </>
             )}
           </div>
 
           <Countdown endsAt={endsAt} />
-          <GroupProgress peopleJoined={peopleJoined} priceLevels={priceLevels} />
-          <PriceLevels priceLevels={priceLevels} currentPrice={currentPrice} />
+          {result ? (
+            <DealResult deal={deal} />
+          ) : (
+            <GroupProgress peopleJoined={peopleJoined} priceLevels={priceLevels} />
+          )}
+          <PriceLevels
+            priceLevels={priceLevels}
+            currentPrice={currentPrice}
+            activeLabel={result ? 'final' : 'current'}
+          />
 
           <div>
             {isOpen && stockLeft > 0 ? (

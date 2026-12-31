@@ -65,9 +65,12 @@ class DealOut(ApiModel):
     normal_price: int  # paise
     lowest_group_price: int  # paise
     price_levels: list[PriceLevelOut]  # largest group first
-    people_joined: int  # the sample starting number plus paid orders
+    # The sample starting number plus paid orders. Fixed once the deal is closed.
+    people_joined: int
     ends_at: datetime  # UTC
     is_open: bool  # False once the timer has ended
+    result: str | None  # cancelled, first_price or lower_price, once it's closed
+    final_price: int | None  # paise, empty while open and if it was cancelled
     stock_left: int
 
     # What a buyer pays to join, in paise.
@@ -91,9 +94,15 @@ def deal_to_out(deal: Deal, paid_orders: int, items_taken: int) -> DealOut:
             PriceLevelOut(people=level.people, price=level.price)
             for level in deal.price_levels
         ],
-        people_joined=deal.starting_people + paid_orders,
+        people_joined=(
+            deal.starting_people + paid_orders
+            if deal.final_people is None
+            else deal.final_people
+        ),
         ends_at=deal.ends_at.astimezone(timezone.utc),
-        is_open=deal.ends_at > datetime.now(timezone.utc),
+        is_open=deal.is_open,
+        result=deal.result,
+        final_price=deal.final_price,
         stock_left=max(deal.stock - items_taken, 0),
         first_group_price=item_price,
         shipping_price=SHIPPING_PRICE,
@@ -142,6 +151,9 @@ class OrderOut(ApiModel):
     created_at: datetime  # UTC
     expires_at: datetime  # UTC
     refund: RefundOut | None
+    # The deal's result, once it's closed.
+    deal_result: str | None  # cancelled, first_price or lower_price
+    final_price: int | None  # paise, for the item
 
 
 def order_to_out(order: Order) -> OrderOut:
@@ -164,6 +176,8 @@ def order_to_out(order: Order) -> OrderOut:
         expires_at=order.expires_at.astimezone(timezone.utc),
         refund=refund
         and RefundOut(amount=refund.amount, reason=refund.reason, status=refund.status),
+        deal_result=order.deal.result,
+        final_price=order.deal.final_price,
     )
 
 

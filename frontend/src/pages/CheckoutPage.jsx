@@ -180,10 +180,10 @@ function CheckoutPage({ user }) {
           <div className="rounded-lg bg-emerald-50 p-4 text-sm text-emerald-900">
             <p className="font-semibold">You may get money back</p>
             <p className="mt-1">
-              You pay the first group price now. If {largestGroup} or more people have paid when the
-              deal ends, the item price drops to {formatPrice(deal.lowestGroupPrice)} and we refund
-              the difference. If fewer than {smallestGroup} have paid, the deal is cancelled and you
-              get a full refund.
+              You pay the first group price now. If {largestGroup} or more people have joined when
+              the deal ends, the item price drops to {formatPrice(deal.lowestGroupPrice)} and we
+              refund the difference. If fewer than {smallestGroup} have joined, the deal is cancelled
+              and you get a full refund.
             </p>
           </div>
         </section>

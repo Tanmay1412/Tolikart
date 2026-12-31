@@ -8,11 +8,11 @@ from sqlalchemy import and_, func, or_, select, update
 from sqlalchemy.orm import Session, joinedload
 
 from app.auth import CurrentUser
+from app.closing import settle_deals
 from app.database import get_db
 from app.models import Deal, Order, Payment
 from app.pricing import SHIPPING_PRICE, first_group_price
 from app.providers import Provider
-from app.refunds import send_pending_refunds
 from app.schemas import OrderIn, OrderOut, order_to_out
 
 # How long an unpaid order keeps its item.
@@ -80,17 +80,21 @@ def find_active_buyers(db: Session, deal: Deal, now: datetime) -> list[int]:
 
 
 @router.post("", status_code=201)
-def place_order(data: OrderIn, user: CurrentUser, db: DbSession) -> OrderOut:
+def place_order(
+    data: OrderIn, user: CurrentUser, db: DbSession, provider: Provider
+) -> OrderOut:
     """Reserves one item for the logged-in user, waiting for payment."""
+    settle_deals(db, provider)
+
     # FOR UPDATE locks this deal until the commit. If two people order at the same
     # time, the second waits here, then sees the first one's order when counting.
-    deal = db.get(Deal, data.deal_id, with_for_update=True)
+    deal = db.get(Deal, data.deal_id, with_for_update=True, populate_existing=True)
     if deal is None:
         raise HTTPException(status_code=404, detail="Deal not found")
 
     # Read the clock after waiting for the lock, not before.
     now = datetime.now(timezone.utc)
-    if deal.ends_at <= now:
+    if not deal.is_open:
         raise HTTPException(status_code=409, detail="This deal has ended")
 
     buyers = find_active_buyers(db, deal, now)
@@ -126,8 +130,7 @@ def list_my_orders(
     user: CurrentUser, db: DbSession, provider: Provider
 ) -> list[OrderOut]:
     """Returns the logged-in user's own orders, newest first."""
-    # Usually there are none. This retries any that failed before.
-    send_pending_refunds(db, provider, user.id)
+    settle_deals(db, provider)
 
     query = (
         select(Order)

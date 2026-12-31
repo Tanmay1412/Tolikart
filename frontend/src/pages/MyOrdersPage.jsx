@@ -3,7 +3,7 @@ import { Link, Navigate } from 'react-router'
 import { getMyOrders } from '../api/orders.js'
 import PriceBreakdown from '../components/PriceBreakdown.jsx'
 import { formatDate } from '../utils/formatDate.js'
-import { formatPrice } from '../utils/formatPrice.js'
+import { getOrderResult } from '../utils/orderResult.js'
 
 const STATUS = {
   pending: { label: 'Waiting for payment', className: 'bg-amber-50 text-amber-800' },
@@ -12,14 +12,9 @@ const STATUS = {
   refunded: { label: 'Refunded', className: 'bg-sky-50 text-sky-800' },
 }
 
-const REFUND_REASON = {
-  late_payment: 'Your payment arrived after your item was released, so we could not keep the order.',
-  deal_cancelled: 'Not enough people joined, so the deal was cancelled.',
-  price_drop: 'The group reached a lower price.',
-}
-
 function OrderCard({ order }) {
   const status = STATUS[order.status]
+  const result = getOrderResult(order)
 
   return (
     <li className="rounded-xl border border-gray-200 bg-white p-4 sm:p-6">
@@ -58,15 +53,8 @@ function OrderCard({ order }) {
         </p>
       )}
 
-      {order.refund && (
-        <p className="mt-3 rounded-lg bg-sky-50 p-3 text-sm text-sky-900">
-          {REFUND_REASON[order.refund.reason]}{' '}
-          <span className="font-semibold">
-            {order.refund.status === 'sent' ? 'Refunded' : 'Refund on its way'}:{' '}
-            {formatPrice(order.refund.amount)}
-          </span>{' '}
-          (simulated)
-        </p>
+      {result && (
+        <p className="mt-3 rounded-lg bg-sky-50 p-3 text-sm text-sky-900">{result.text}</p>
       )}
 
       <div className="mt-4 grid grid-cols-1 gap-6 sm:grid-cols-2">
@@ -77,11 +65,26 @@ function OrderCard({ order }) {
           <p>{order.pincode}</p>
           <p>Phone: {order.phone}</p>
         </div>
-        <PriceBreakdown
-          itemPrice={order.itemPrice}
-          shippingPrice={order.shippingPrice}
-          totalPrice={order.totalPrice}
-        />
+        <div>
+          <PriceBreakdown
+            itemPrice={order.itemPrice}
+            shippingPrice={order.shippingPrice}
+            totalPrice={order.totalPrice}
+            totalLabel={result ? 'You paid' : 'Total'}
+          />
+          {result && (
+            <dl className="mt-3 space-y-2 border-t border-gray-200 pt-3 text-sm text-gray-700">
+              <div className="flex justify-between gap-4">
+                <dt>Final item price</dt>
+                <dd className="text-right font-semibold text-gray-900">{result.finalPrice}</dd>
+              </div>
+              <div className="flex justify-between gap-4">
+                <dt>Refund</dt>
+                <dd className="text-right font-semibold text-gray-900">{result.refund}</dd>
+              </div>
+            </dl>
+          )}
+        </div>
       </div>
     </li>
   )

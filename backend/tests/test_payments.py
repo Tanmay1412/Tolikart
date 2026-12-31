@@ -1,75 +1,26 @@
-from datetime import datetime, timedelta, timezone
-
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import func, select
+from sqlalchemy import select
 
 from app.main import app
-from app.models import Deal, FailedPayment, Payment, PriceLevel, Refund
+from app.models import Deal, FailedPayment, Payment, PriceLevel, Product, Refund
 from app.providers import get_provider
-from app.providers.base import ProviderError
 from app.providers.simulated import SimulatedProvider
 from app.refunds import add_refund, send_pending_refunds
 from tests.helpers import (
+    confirm,
+    count,
+    end_deal,
     let_hold_run_out,
     log_in_as,
+    my_orders,
     order,
+    order_and_start,
     people_joined,
+    simulate,
+    start,
     stock_left,
 )
-
-
-def start(client, order_id):
-    return client.post(f"/api/orders/{order_id}/payment")
-
-
-def simulate(client, reference, succeed=True):
-    """Presses a button on the test payment page. Returns the signed result."""
-    response = client.post(
-        "/api/simulated-provider/pay", json={"reference": reference, "succeed": succeed}
-    )
-    assert response.status_code == 200
-    return response.json()
-
-
-def confirm(client, result):
-    return client.post("/api/payments/confirm", json=result)
-
-
-def order_and_start(client, name):
-    """Logs in a new user, orders, and opens the payment page. Returns the reference."""
-    log_in_as(client, name)
-    order_id = order(client).json()["id"]
-    return start(client, order_id).json()["reference"]
-
-
-def my_orders(client):
-    return client.get("/api/orders").json()
-
-
-def count(db, table):
-    return db.scalar(select(func.count()).select_from(table))
-
-
-class CountingProvider(SimulatedProvider):
-    """Remembers the refunds it was asked for, and can be told to fail."""
-
-    def __init__(self):
-        super().__init__("secret-for-tests")
-        self.is_down = False
-        self.refunds = []
-
-    def refund(self, payment_id, amount, key):
-        if self.is_down:
-            raise ProviderError("down")
-        self.refunds.append((payment_id, amount, key))
-        return super().refund(payment_id, amount, key)
-
-
-@pytest.fixture
-def provider():
-    """Replaces the provider from conftest.py in this file."""
-    return CountingProvider()
 
 
 # --- Paying ---
@@ -302,8 +253,7 @@ def test_expired_order_is_not_a_person_joined(client, deal, db):
 def test_refunded_order_is_not_a_person_joined(client, deal, db):
     late = simulate(client, order_and_start(client, "asha"))
     let_hold_run_out(db)
-    deal.ends_at = datetime.now(timezone.utc) - timedelta(seconds=1)
-    db.commit()
+    end_deal(db, deal)
 
     assert confirm(client, late).json()["status"] == "refunded"
     assert people_joined(client) == 12
@@ -321,7 +271,9 @@ def test_partly_refunded_buyer_still_counts(client, deal, db):
 def test_each_deal_counts_its_own_orders(client, deal, db):
     db.add(
         Deal(
-            product=deal.product,
+            product=Product(
+                name="Other", category="Home", image="/x.svg", normal_price=99900
+            ),
             starting_people=30,
             stock=5,
             ends_at=deal.ends_at,
@@ -398,8 +350,7 @@ def test_late_payment_is_refunded_if_the_stock_is_gone(client, deal, db, provide
 def test_late_payment_is_refunded_after_the_deal_ends(client, deal, db):
     late = simulate(client, order_and_start(client, "asha"))
     let_hold_run_out(db)
-    deal.ends_at = datetime.now(timezone.utc) - timedelta(seconds=1)
-    db.commit()
+    end_deal(db, deal)
 
     assert confirm(client, late).json()["status"] == "refunded"
 
@@ -437,8 +388,7 @@ def test_late_payment_and_new_buyer_compete_for_the_last_item(run_together, deal
 def test_failed_refund_is_tried_again(client, deal, db, provider):
     late = simulate(client, order_and_start(client, "asha"))
     let_hold_run_out(db)
-    deal.ends_at = datetime.now(timezone.utc) - timedelta(seconds=1)
-    db.commit()
+    end_deal(db, deal)
 
     provider.is_down = True
     assert confirm(client, late).json()["refund"]["status"] == "pending"
@@ -450,12 +400,11 @@ def test_failed_refund_is_tried_again(client, deal, db, provider):
 
 
 def test_partial_refund(client, deal, db, provider):
-    """What step 5 needs when the final price is lower."""
     confirm(client, simulate(client, order_and_start(client, "asha")))
     payment = db.scalar(select(Payment))
     add_refund(payment, 20000, "price_drop")
     db.commit()
-    send_pending_refunds(db, provider, payment.order.user_id)
+    send_pending_refunds(db, provider)
 
     body = my_orders(client)[0]
     assert body["status"] == "paid"

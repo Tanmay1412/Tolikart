@@ -3,7 +3,8 @@
 Run it from the backend folder: python -m app.seed
 
 It is safe to run again: existing rows are updated instead of duplicated.
-Each run resets the sample deals, including their end times.
+Each run resets the open sample deals, including their end times. Deals whose
+timer has ended are closed first, and closed deals are never changed.
 """
 
 from datetime import datetime, timedelta, timezone
@@ -11,6 +12,7 @@ from datetime import datetime, timedelta, timezone
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.closing import close_ended_deals
 from app.database import SessionLocal, engine
 from app.migrate import run_migrations
 from app.models import Deal, PriceLevel, Product
@@ -18,8 +20,7 @@ from app.models import Deal, PriceLevel, Product
 # The sample products the frontend shows. Prices are in paise.
 # price_levels maps group size to price.
 # starting_people is a made-up number. Real paid orders are added on top of it.
-# days_left is spread from 3 to 14 days, so the live site has open deals
-# for two weeks after each run.
+# days_left is spread from 3 to 14 days, so the deals don't all end together.
 SAMPLE_PRODUCTS = [
     {
         "name": "Wireless Earbuds",
@@ -105,7 +106,7 @@ SAMPLE_PRODUCTS = [
 
 
 def seed_product(db: Session, sample: dict, now: datetime) -> None:
-    """Creates or updates one product, its deal and its price levels."""
+    """Creates or updates one product, its open deal and its price levels."""
     product = db.scalar(select(Product).where(Product.name == sample["name"]))
     if product is None:
         product = Product(name=sample["name"])
@@ -114,12 +115,20 @@ def seed_product(db: Session, sample: dict, now: datetime) -> None:
     product.image = sample["image"]
     product.normal_price = sample["normal_price"]
 
-    # Each sample product has one deal.
-    if product.deals:
-        deal = product.deals[0]
-    else:
-        deal = Deal()
-        product.deals.append(deal)
+    # Send this product to the database now, so ids follow the list order.
+    db.flush()
+
+    # Only the open round. Locked, so it can't be closed while we change it.
+    deal = db.scalar(
+        select(Deal)
+        .where(Deal.product_id == product.id, Deal.closed_at.is_(None))
+        .with_for_update()
+    )
+    if deal is not None and not deal.is_open:
+        return  # it ended just now, so leave it for the website to close
+    if deal is None:
+        deal = Deal(product_id=product.id)
+        db.add(deal)
     deal.starting_people = sample["starting_people"]
     deal.stock = sample["stock"]
     deal.ends_at = now + timedelta(days=sample["days_left"])
@@ -131,20 +140,25 @@ def seed_product(db: Session, sample: dict, now: datetime) -> None:
         else:
             deal.price_levels.append(PriceLevel(people=people, price=price))
 
-    # Send this product to the database now, so ids follow the list order.
-    db.flush()
+
+def seed(db: Session) -> None:
+    # An ended deal must get its result, not a new timer. The website sends the
+    # refunds this creates the next time someone visits.
+    close_ended_deals(db)
+
+    now = datetime.now(timezone.utc)
+    for sample in SAMPLE_PRODUCTS:
+        seed_product(db, sample, now)
+    # Saves everything together. If anything failed above, nothing is saved.
+    db.commit()
 
 
 def main() -> None:
     # Makes sure the tables exist and are up to date.
     run_migrations(engine)
 
-    now = datetime.now(timezone.utc)
     with SessionLocal() as db:
-        for sample in SAMPLE_PRODUCTS:
-            seed_product(db, sample, now)
-        # Saves everything together. If anything failed above, nothing is saved.
-        db.commit()
+        seed(db)
 
     print(f"Seeded {len(SAMPLE_PRODUCTS)} products. Deal timers restarted.")
 
