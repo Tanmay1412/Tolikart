@@ -33,8 +33,8 @@ Target: finished by **15 January 2027**.
 - [x] 2. Sign up, login, admin role
 - [x] 3A. Checkout with address, orders, stock, My Orders page, Alembic migrations
 - [x] 3B. Simulated payments with signed results, verified on the backend, and refunds
-- [ ] **Now:** 4. Count paid orders as people joined
-- [ ] 5. Close a deal when it's requested after its timer ends; set the final price and refund each order exactly once (see Design decisions)
+- [x] 4. Count paid orders as people joined
+- [ ] **Now:** 5. Close a deal when it's requested after its timer ends; set the final price and refund each order exactly once (see Design decisions)
 - [ ] 6. Simple admin page
 - [ ] 7. Tests for prices, stock and refunds, GitHub Actions, README screenshots and demo
 
@@ -58,6 +58,7 @@ When I say "bye" or "done for today":
 - **Deals close on request, not by a background job.** The free server sleeps, so a timer job can't be relied on. When a deal is requested after its timer has ended, the backend closes it then.
 - Each deal must be closed and refunded **exactly once**, even if several requests arrive at the same time.
 - **Stock frees itself.** An unpaid order holds its item for 15 minutes (never past the deal's end). Items left = `deals.stock` minus paid orders and unpaid orders still in time, so no background job is needed.
+- **People joined is counted, never saved.** It's `deals.starting_people` (a fixed sample number, in the database column `people_joined`) plus the deal's paid orders (`count_orders` in `backend/app/orders.py`).
 - **Placing an order locks the deal's row** (`FOR UPDATE`), so two buyers can't both get the last item. Anything else that changes orders or stock must take the same lock.
 - **A payment counts once.** The backend trusts only results signed by the provider, and repeats change nothing. A payment that arrives after the hold still counts if an item is left and the deal is open; otherwise it's refunded in full. Failed attempts are recorded in `failed_payments` and never change the order.
 - **Refunds have two steps** (`backend/app/refunds.py`): `add_refund` saves it in the same commit as the order change, then `send_pending_refunds` sends it and retries if it failed. The database allows one refund per payment. Step 5 must use these.

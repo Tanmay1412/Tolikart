@@ -4,7 +4,9 @@ Tolikart is a group-buying store. Each deal has a **timer**, **limited stock** a
 
 **Live demo:** https://tolikart.onrender.com (the first load may take about a minute on the free plan)
 
-> **Status:** work in progress. Browsing deals, sign up, login, checkout, simulated payments and My Orders work. Settling deals is coming next: "people joined" is still sample data, and deals aren't closed or refunded when their timer ends.
+> **Status:** work in progress. Browsing deals, sign up, login, checkout, simulated payments and My Orders work. Settling deals is coming next: deals aren't closed or refunded when their timer ends yet.
+
+> **Demo store: starting numbers are sample data.** Each deal starts with a made-up number of people, so the store doesn't look empty. Every real paid order adds one to it.
 
 ## How group pricing works
 
@@ -23,6 +25,7 @@ Rules:
 
 - One person can join a deal **once**, for **one item**.
 - **Only paid orders count** towards the group size. Pending or failed payments don't.
+- **People joined** on the site = the deal's sample starting number + its paid orders. The orders are counted each time instead of saving a total, so the number can't drift. An open deal page refreshes it every 10 seconds.
 - Prices are calculated **on the backend only**. The frontend just shows them.
 - An unpaid order holds one item for **15 minutes**, then the item goes back into stock.
 - Money is stored as whole **paise** (₹800 = `80000`), never as decimals.
@@ -143,7 +146,7 @@ Deal timers run out. The sample deals end between 3 and 14 days after each reset
 .\reset-deals.ps1
 ```
 
-This also resets the sample deals' "people joined" counts, stock and price levels. Orders are kept.
+This also resets the sample deals' starting numbers, stock and price levels. Orders are kept, so paid orders still count as people joined.
 
 ### Refresh the live deals
 

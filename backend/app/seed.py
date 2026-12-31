@@ -17,6 +17,7 @@ from app.models import Deal, PriceLevel, Product
 
 # The sample products the frontend shows. Prices are in paise.
 # price_levels maps group size to price.
+# starting_people is a made-up number. Real paid orders are added on top of it.
 # days_left is spread from 3 to 14 days, so the live site has open deals
 # for two weeks after each run.
 SAMPLE_PRODUCTS = [
@@ -26,7 +27,7 @@ SAMPLE_PRODUCTS = [
         "image": "/images/earbuds.svg",
         "normal_price": 249900,
         "price_levels": {50: 149900, 10: 179900},
-        "people_joined": 34,
+        "starting_people": 34,
         "stock": 100,
         "days_left": 6,
     },
@@ -36,7 +37,7 @@ SAMPLE_PRODUCTS = [
         "image": "/images/smartwatch.svg",
         "normal_price": 399900,
         "price_levels": {50: 279900, 10: 319900},
-        "people_joined": 58,
+        "starting_people": 58,
         "stock": 100,
         "days_left": 9,
     },
@@ -46,7 +47,7 @@ SAMPLE_PRODUCTS = [
         "image": "/images/sneakers.svg",
         "normal_price": 199900,
         "price_levels": {50: 119900, 10: 149900},
-        "people_joined": 21,
+        "starting_people": 21,
         "stock": 100,
         "days_left": 4,
     },
@@ -56,7 +57,7 @@ SAMPLE_PRODUCTS = [
         "image": "/images/backpack.svg",
         "normal_price": 149900,
         "price_levels": {50: 89900, 10: 109900},
-        "people_joined": 9,
+        "starting_people": 9,
         "stock": 100,
         "days_left": 12,
     },
@@ -66,7 +67,7 @@ SAMPLE_PRODUCTS = [
         "image": "/images/cookware.svg",
         "normal_price": 349900,
         "price_levels": {50: 229900, 10: 269900},
-        "people_joined": 47,
+        "starting_people": 47,
         "stock": 100,
         "days_left": 11,
     },
@@ -76,7 +77,7 @@ SAMPLE_PRODUCTS = [
         "image": "/images/lamp.svg",
         "normal_price": 99900,
         "price_levels": {50: 60000, 10: 80000},
-        "people_joined": 112,
+        "starting_people": 112,
         "stock": 100,
         "days_left": 3,
     },
@@ -86,7 +87,7 @@ SAMPLE_PRODUCTS = [
         "image": "/images/face-serum.svg",
         "normal_price": 79950,
         "price_levels": {50: 49950, 10: 59950},
-        "people_joined": 15,
+        "starting_people": 15,
         "stock": 100,
         "days_left": 8,
     },
@@ -96,7 +97,7 @@ SAMPLE_PRODUCTS = [
         "image": "/images/hair-dryer.svg",
         "normal_price": 179900,
         "price_levels": {50: 109900, 10: 134900},
-        "people_joined": 63,
+        "starting_people": 63,
         "stock": 100,
         "days_left": 14,
     },
@@ -119,7 +120,7 @@ def seed_product(db: Session, sample: dict, now: datetime) -> None:
     else:
         deal = Deal()
         product.deals.append(deal)
-    deal.people_joined = sample["people_joined"]
+    deal.starting_people = sample["starting_people"]
     deal.stock = sample["stock"]
     deal.ends_at = now + timedelta(days=sample["days_left"])
 

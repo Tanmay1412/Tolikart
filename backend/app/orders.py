@@ -1,7 +1,7 @@
 """Placing an order, and the list of someone's own orders."""
 
 from datetime import datetime, timedelta, timezone
-from typing import Annotated
+from typing import Annotated, NamedTuple
 
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import and_, func, or_, select, update
@@ -23,15 +23,26 @@ router = APIRouter(prefix="/api/orders")
 DbSession = Annotated[Session, Depends(get_db)]
 
 
-def count_items_taken(db: Session) -> dict[int, int]:
-    """Returns {deal id: items taken}. Deals without active orders are left out.
+class OrderCounts(NamedTuple):
+    """How many orders one deal has."""
 
-    An item is taken if its order is paid, or unpaid but still within its time.
-    So stock frees itself when the time is up, without a background job.
+    paid: int = 0  # these people have joined
+    items_taken: int = 0  # paid, or unpaid but still within its time
+
+
+def count_orders(db: Session, deal_id: int | None = None) -> dict[int, OrderCounts]:
+    """Returns {deal id: counts}, for one deal or all. Deals without any are left out.
+
+    The orders are counted every time and no total is saved, so the numbers can't
+    drift. Stock also frees itself when the time is up, without a background job.
     """
     now = datetime.now(timezone.utc)
     query = (
-        select(Order.deal_id, func.count())
+        select(
+            Order.deal_id,
+            func.count().filter(Order.status == "paid"),
+            func.count(),
+        )
         .where(
             or_(
                 Order.status == "paid",
@@ -40,7 +51,10 @@ def count_items_taken(db: Session) -> dict[int, int]:
         )
         .group_by(Order.deal_id)
     )
-    return {deal_id: count for deal_id, count in db.execute(query)}
+    if deal_id is not None:
+        query = query.where(Order.deal_id == deal_id)
+
+    return {row[0]: OrderCounts(row[1], row[2]) for row in db.execute(query)}
 
 
 def find_active_buyers(db: Session, deal: Deal, now: datetime) -> list[int]:

@@ -5,12 +5,18 @@ from fastapi.testclient import TestClient
 from sqlalchemy import func, select
 
 from app.main import app
-from app.models import FailedPayment, Payment, Refund
+from app.models import Deal, FailedPayment, Payment, PriceLevel, Refund
 from app.providers import get_provider
 from app.providers.base import ProviderError
 from app.providers.simulated import SimulatedProvider
 from app.refunds import add_refund, send_pending_refunds
-from tests.helpers import let_hold_run_out, log_in_as, order, stock_left
+from tests.helpers import (
+    let_hold_run_out,
+    log_in_as,
+    order,
+    people_joined,
+    stock_left,
+)
 
 
 def start(client, order_id):
@@ -267,6 +273,91 @@ def test_two_confirmations_at_the_same_time_count_once(run_together, deal, db, p
     assert {r.json()["status"] for r in responses} == {"refunded"}
     assert count(db, Refund) == 1
     assert len(provider.refunds) == 1
+
+
+# --- People joined: the deal starts at 12, and only paid orders are added ---
+
+
+def test_only_a_paid_order_adds_one_person(client, deal):
+    reference = order_and_start(client, "asha")
+    assert people_joined(client) == 12  # ordered, not paid
+
+    confirm(client, simulate(client, reference, succeed=False))
+    assert people_joined(client) == 12
+
+    result = simulate(client, reference)
+    confirm(client, result)
+    confirm(client, result)  # sent again
+    assert people_joined(client) == 13
+    assert client.get("/api/deals").json()[0]["peopleJoined"] == 13
+
+
+def test_expired_order_is_not_a_person_joined(client, deal, db):
+    order_and_start(client, "asha")
+    let_hold_run_out(db)
+
+    assert people_joined(client) == 12
+
+
+def test_refunded_order_is_not_a_person_joined(client, deal, db):
+    late = simulate(client, order_and_start(client, "asha"))
+    let_hold_run_out(db)
+    deal.ends_at = datetime.now(timezone.utc) - timedelta(seconds=1)
+    db.commit()
+
+    assert confirm(client, late).json()["status"] == "refunded"
+    assert people_joined(client) == 12
+
+
+def test_partly_refunded_buyer_still_counts(client, deal, db):
+    """A price drop gives some money back, but the buyer keeps the item."""
+    confirm(client, simulate(client, order_and_start(client, "asha")))
+    add_refund(db.scalar(select(Payment)), 20000, "price_drop")
+    db.commit()
+
+    assert people_joined(client) == 13
+
+
+def test_each_deal_counts_its_own_orders(client, deal, db):
+    db.add(
+        Deal(
+            product=deal.product,
+            starting_people=30,
+            stock=5,
+            ends_at=deal.ends_at,
+            price_levels=[PriceLevel(people=10, price=80000)],
+        )
+    )
+    db.commit()
+    confirm(client, simulate(client, order_and_start(client, "asha")))
+
+    deals = client.get("/api/deals").json()
+    assert [d["peopleJoined"] for d in deals] == [13, 30]
+    assert client.get("/api/deals/2").json()["peopleJoined"] == 30
+
+
+def test_two_buyers_paying_at_the_same_time_both_count(run_together, deal, db):
+    asha, ravi = TestClient(app), TestClient(app)
+    asha_paid = simulate(asha, order_and_start(asha, "asha"))
+    ravi_paid = simulate(ravi, order_and_start(ravi, "ravi"))
+
+    responses = run_together(
+        [lambda: confirm(asha, asha_paid), lambda: confirm(ravi, ravi_paid)]
+    )
+
+    assert [r.json()["status"] for r in responses] == ["paid", "paid"]
+    assert people_joined(asha) == 14
+    assert stock_left(asha) == 3
+
+
+def test_same_payment_confirmed_twice_at_once_adds_one_person(run_together, deal, db):
+    asha = TestClient(app)
+    result = simulate(asha, order_and_start(asha, "asha"))
+
+    responses = run_together([lambda: confirm(asha, result)] * 2)
+
+    assert [r.json()["status"] for r in responses] == ["paid", "paid"]
+    assert people_joined(asha) == 13
 
 
 # --- Late payments ---

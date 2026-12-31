@@ -36,6 +36,9 @@ function App() {
 
   return (
     <div className="min-h-screen bg-gray-50">
+      <p className="bg-emerald-50 px-4 py-1 text-center text-xs text-emerald-800">
+        Demo store: starting numbers are sample data
+      </p>
       <Header user={user} onLogOut={handleLogOut} />
 
       <main className="mx-auto max-w-6xl px-4 py-6">

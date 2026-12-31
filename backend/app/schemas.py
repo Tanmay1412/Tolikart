@@ -65,7 +65,7 @@ class DealOut(ApiModel):
     normal_price: int  # paise
     lowest_group_price: int  # paise
     price_levels: list[PriceLevelOut]  # largest group first
-    people_joined: int
+    people_joined: int  # the sample starting number plus paid orders
     ends_at: datetime  # UTC
     is_open: bool  # False once the timer has ended
     stock_left: int
@@ -76,7 +76,7 @@ class DealOut(ApiModel):
     total_price: int
 
 
-def deal_to_out(deal: Deal, items_taken: int) -> DealOut:
+def deal_to_out(deal: Deal, paid_orders: int, items_taken: int) -> DealOut:
     """Turns a Deal from the database into the shape we send as JSON."""
     item_price = first_group_price(deal)
     return DealOut(
@@ -91,7 +91,7 @@ def deal_to_out(deal: Deal, items_taken: int) -> DealOut:
             PriceLevelOut(people=level.people, price=level.price)
             for level in deal.price_levels
         ],
-        people_joined=deal.people_joined,
+        people_joined=deal.starting_people + paid_orders,
         ends_at=deal.ends_at.astimezone(timezone.utc),
         is_open=deal.ends_at > datetime.now(timezone.utc),
         stock_left=max(deal.stock - items_taken, 0),

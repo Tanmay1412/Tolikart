@@ -8,11 +8,13 @@ import { useDeal } from '../hooks/useDeal.js'
 import { formatPrice } from '../utils/formatPrice.js'
 import { getGroupPrice } from '../utils/getGroupPrice.js'
 
+const REFRESH_EVERY = 10000 // 10 seconds
+
 function DealPage() {
   // For the URL /deals/3, useParams() returns { id: '3' }.
   const { id } = useParams()
 
-  const { isLoading, deal, error } = useDeal(id)
+  const { isLoading, deal, error } = useDeal(id, REFRESH_EVERY)
 
   // Start at the top, even if the product list was scrolled down.
   useEffect(() => {

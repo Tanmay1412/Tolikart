@@ -35,6 +35,10 @@ def stock_left(client):
     return client.get("/api/deals/1").json()["stockLeft"]
 
 
+def people_joined(client):
+    return client.get("/api/deals/1").json()["peopleJoined"]
+
+
 def let_hold_run_out(db):
     """Moves the newest order's time limit into the past."""
     newest = db.scalar(select(Order).order_by(Order.id.desc()))

@@ -12,7 +12,7 @@ from app.auth import router as auth_router
 from app.database import engine, get_db
 from app.migrate import run_migrations
 from app.models import Deal
-from app.orders import count_items_taken
+from app.orders import OrderCounts, count_orders
 from app.orders import router as orders_router
 from app.payments import router as payments_router
 from app.providers.base import ProviderError
@@ -72,9 +72,9 @@ def list_deals(db: DbSession) -> list[DealOut]:
     )
     deals = db.scalars(query).all()
 
-    items_taken = count_items_taken(db)
+    counts = count_orders(db)
 
-    return [deal_to_out(deal, items_taken.get(deal.id, 0)) for deal in deals]
+    return [deal_to_out(deal, *counts.get(deal.id, OrderCounts())) for deal in deals]
 
 
 @app.get("/api/deals/{deal_id}")
@@ -85,4 +85,5 @@ def get_deal(deal_id: int, db: DbSession) -> DealOut:
     if deal is None:
         raise HTTPException(status_code=404, detail="Deal not found")
 
-    return deal_to_out(deal, count_items_taken(db).get(deal.id, 0))
+    counts = count_orders(db, deal.id).get(deal.id, OrderCounts())
+    return deal_to_out(deal, *counts)

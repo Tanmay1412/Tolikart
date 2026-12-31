@@ -71,7 +71,7 @@ def deal(db):
             image="/images/lamp.svg",
             normal_price=99900,
         ),
-        people_joined=12,
+        starting_people=12,
         stock=5,
         ends_at=datetime(2030, 1, 1, 17, 30, tzinfo=india_time),
         price_levels=[

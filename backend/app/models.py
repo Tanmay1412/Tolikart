@@ -55,7 +55,10 @@ class Deal(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     product_id: Mapped[int] = mapped_column(ForeignKey("products.id"))
-    people_joined: Mapped[int]  # temporary: later we'll count paid orders
+    # A fixed sample number, so the demo doesn't look empty. It never changes when
+    # someone pays: people joined = this + paid orders (see count_orders).
+    # The column kept its old name, so the live site needs no table change.
+    starting_people: Mapped[int] = mapped_column("people_joined")
     stock: Mapped[int]  # items in total, including the ones already ordered
     ends_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))  # UTC
 
