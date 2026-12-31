@@ -2,9 +2,9 @@
 
 from datetime import datetime, timedelta, timezone
 
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 
-from app.models import Order
+from app.models import Order, User
 from app.providers.base import ProviderError
 from app.providers.simulated import SimulatedProvider
 
@@ -25,6 +25,13 @@ def log_in_as(client, name):
         "password": "correct horse",
     }
     assert client.post("/api/auth/signup", json=account).status_code == 201
+
+
+def log_in_as_admin(client, db):
+    """Signs up a user called boss and makes them an admin."""
+    log_in_as(client, "boss")
+    db.execute(update(User).where(User.name == "boss").values(is_admin=True))
+    db.commit()
 
 
 def order(client, deal_id=1, **changes):

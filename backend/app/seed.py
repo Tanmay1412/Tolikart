@@ -4,18 +4,18 @@ Run it from the backend folder: python -m app.seed
 
 It is safe to run again: existing rows are updated instead of duplicated.
 Each run resets the open sample deals, including their end times. Deals whose
-timer has ended are closed first, and closed deals are never changed.
+timer has ended are closed first. Closed deals and deals with orders are never changed.
 """
 
 from datetime import datetime, timedelta, timezone
 
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from app.closing import close_ended_deals
 from app.database import SessionLocal, engine
 from app.migrate import run_migrations
-from app.models import Deal, PriceLevel, Product
+from app.models import Deal, Order, PriceLevel, Product
 
 # The sample products the frontend shows. Prices are in paise.
 # price_levels maps group size to price.
@@ -107,6 +107,19 @@ SAMPLE_PRODUCTS = [
 
 def seed_product(db: Session, sample: dict, now: datetime) -> None:
     """Creates or updates one product, its open deal and its price levels."""
+    # Only the open round. Locked, so it can't be closed or ordered from meanwhile.
+    deal = db.scalar(
+        select(Deal)
+        .join(Deal.product)
+        .where(Product.name == sample["name"], Deal.closed_at.is_(None))
+        .with_for_update(of=Deal)
+    )
+    if deal is not None:
+        has_orders = db.scalar(select(Order.id).where(Order.deal_id == deal.id).limit(1))
+        # If it ended just now, leave it for the website to close.
+        if has_orders or not deal.is_open:
+            return
+
     product = db.scalar(select(Product).where(Product.name == sample["name"]))
     if product is None:
         product = Product(name=sample["name"])
@@ -114,18 +127,9 @@ def seed_product(db: Session, sample: dict, now: datetime) -> None:
     product.category = sample["category"]
     product.image = sample["image"]
     product.normal_price = sample["normal_price"]
-
     # Send this product to the database now, so ids follow the list order.
     db.flush()
 
-    # Only the open round. Locked, so it can't be closed while we change it.
-    deal = db.scalar(
-        select(Deal)
-        .where(Deal.product_id == product.id, Deal.closed_at.is_(None))
-        .with_for_update()
-    )
-    if deal is not None and not deal.is_open:
-        return  # it ended just now, so leave it for the website to close
     if deal is None:
         deal = Deal(product_id=product.id)
         db.add(deal)
@@ -133,12 +137,14 @@ def seed_product(db: Session, sample: dict, now: datetime) -> None:
     deal.stock = sample["stock"]
     deal.ends_at = now + timedelta(days=sample["days_left"])
 
-    existing_levels = {level.people: level for level in deal.price_levels}
-    for people, price in sample["price_levels"].items():
-        if people in existing_levels:
-            existing_levels[people].price = price
-        else:
-            deal.price_levels.append(PriceLevel(people=people, price=price))
+    db.flush()
+
+    # Replace all the levels, in case an admin added other ones.
+    db.execute(delete(PriceLevel).where(PriceLevel.deal_id == deal.id))
+    db.add_all(
+        PriceLevel(deal_id=deal.id, people=people, price=price)
+        for people, price in sample["price_levels"].items()
+    )
 
 
 def seed(db: Session) -> None:
@@ -160,7 +166,7 @@ def main() -> None:
     with SessionLocal() as db:
         seed(db)
 
-    print(f"Seeded {len(SAMPLE_PRODUCTS)} products. Deal timers restarted.")
+    print("Sample deals reset. Deals with orders were left as they are.")
 
 
 if __name__ == "__main__":

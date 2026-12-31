@@ -1,10 +1,10 @@
 from datetime import datetime, timezone
-from typing import Annotated
+from typing import Annotated, Literal, NamedTuple
 
-from pydantic import BaseModel, ConfigDict, StringConstraints
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, StringConstraints
 from pydantic.alias_generators import to_camel
 
-from app.models import Deal, Order
+from app.models import Deal, Order, Product
 from app.pricing import SHIPPING_PRICE, first_group_price
 
 
@@ -77,6 +77,13 @@ class DealOut(ApiModel):
     first_group_price: int
     shipping_price: int
     total_price: int
+
+
+class OrderCounts(NamedTuple):
+    """How many orders one deal has. count_orders in orders.py fills it in."""
+
+    paid: int = 0  # these people have joined
+    items_taken: int = 0  # paid, or unpaid but still within its time
 
 
 def deal_to_out(deal: Deal, paid_orders: int, items_taken: int) -> DealOut:
@@ -154,6 +161,7 @@ class OrderOut(ApiModel):
     # The deal's result, once it's closed.
     deal_result: str | None  # cancelled, first_price or lower_price
     final_price: int | None  # paise, for the item
+    delivery_status: str | None  # packed, shipped or delivered
 
 
 def order_to_out(order: Order) -> OrderOut:
@@ -178,6 +186,7 @@ def order_to_out(order: Order) -> OrderOut:
         and RefundOut(amount=refund.amount, reason=refund.reason, status=refund.status),
         deal_result=order.deal.result,
         final_price=order.deal.final_price,
+        delivery_status=order.delivery_status,
     )
 
 
@@ -192,3 +201,91 @@ class SimulatedPayIn(ApiModel):
 
     reference: str
     succeed: bool
+
+
+# --- The admin page ---
+
+# strict: 800.5 or "800" is refused instead of being turned into a whole number.
+Paise = Annotated[int, Field(strict=True, gt=0, le=100_000_000)]  # up to ₹10 lakh
+Count = Annotated[int, Field(strict=True, gt=0, le=100_000)]
+
+
+class ProductIn(ApiModel):
+    name: Annotated[
+        str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)
+    ]
+    category: Annotated[
+        str, StringConstraints(strip_whitespace=True, min_length=1, max_length=50)
+    ]
+    # One of our own images, or a link to one.
+    image: Annotated[
+        str,
+        StringConstraints(
+            strip_whitespace=True, max_length=500, pattern=r"^(/images/|https://)\S+$"
+        ),
+    ]
+    normal_price: Paise
+
+
+class ProductOut(ApiModel):
+    id: int
+    name: str
+    category: str
+    image: str
+    normal_price: int  # paise
+    open_deal_id: int | None
+
+
+def product_to_out(product: Product) -> ProductOut:
+    return ProductOut(
+        id=product.id,
+        name=product.name,
+        category=product.category,
+        image=product.image,
+        normal_price=product.normal_price,
+        open_deal_id=next(
+            (deal.id for deal in product.deals if deal.closed_at is None), None
+        ),
+    )
+
+
+class PriceLevelIn(ApiModel):
+    people: Count
+    price: Paise
+
+
+class DealTermsIn(ApiModel):
+    """What can be changed until the first order. admin.py checks the rules."""
+
+    stock: Count
+    ends_at: AwareDatetime
+    price_levels: Annotated[list[PriceLevelIn], Field(min_length=1, max_length=10)]
+
+
+class DealIn(DealTermsIn):
+    product_id: int
+
+
+class AdminDealOut(DealOut):
+    product_id: int
+    stock: int  # in total, including items already ordered
+    paid_orders: int
+    total_orders: int  # including unpaid, expired and refunded ones
+    can_edit: bool
+
+
+def deal_to_admin_out(
+    deal: Deal, counts: OrderCounts, total_orders: int
+) -> AdminDealOut:
+    return AdminDealOut(
+        **deal_to_out(deal, *counts).model_dump(),
+        product_id=deal.product_id,
+        stock=deal.stock,
+        paid_orders=counts.paid,
+        total_orders=total_orders,
+        can_edit=deal.is_open and total_orders == 0,
+    )
+
+
+class DeliveryIn(ApiModel):
+    status: Literal["packed", "shipped", "delivered"]

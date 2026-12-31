@@ -1,3 +1,4 @@
+import { deliveryLabel } from './delivery.js'
 import { formatPrice } from './formatPrice.js'
 
 const DEAL_TEXT = {
@@ -13,8 +14,9 @@ function describeRefund(refund) {
 }
 
 // What happened to a paid order, in simple words: { text, finalPrice, refund }.
+// If the deal closed successfully there is also a delivery status.
 // Returns null for an order that was never paid.
-export function getOrderResult({ status, dealResult, finalPrice, refund }) {
+export function getOrderResult({ status, dealResult, finalPrice, refund, deliveryStatus }) {
   if (status !== 'paid' && status !== 'refunded') return null
 
   // This buyer missed the deal, so its result and final price don't apply to them.
@@ -34,9 +36,18 @@ export function getOrderResult({ status, dealResult, finalPrice, refund }) {
     }
   }
 
+  if (dealResult === 'cancelled') {
+    return {
+      text: DEAL_TEXT.cancelled,
+      finalPrice: 'None, the deal was cancelled',
+      refund: describeRefund(refund),
+    }
+  }
+
   return {
     text: DEAL_TEXT[dealResult],
-    finalPrice: dealResult === 'cancelled' ? 'None, the deal was cancelled' : formatPrice(finalPrice),
+    finalPrice: formatPrice(finalPrice),
     refund: describeRefund(refund),
+    delivery: deliveryLabel(deliveryStatus),
   }
 }

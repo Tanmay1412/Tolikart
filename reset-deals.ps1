@@ -1,6 +1,7 @@
 # Resets the 8 sample deals by running the seed script (backend\app\seed.py).
-# Every open deal gets a fresh end time, starting number, stock and price levels.
-# Deals that have already ended are closed, not reopened. Closed deals never change.
+# Every open deal without orders gets a fresh end time, starting number, stock and price levels.
+# Deals that have already ended are closed, not reopened. Closed deals and deals
+# with orders never change.
 # You don't need it to keep deals open: when one ends, a new round starts by itself.
 #
 # The database must be running first (.\start-dev.ps1 or docker compose up -d).

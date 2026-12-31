@@ -1,7 +1,7 @@
 """Placing an order, and the list of someone's own orders."""
 
 from datetime import datetime, timedelta, timezone
-from typing import Annotated, NamedTuple
+from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import and_, func, or_, select, update
@@ -13,7 +13,7 @@ from app.database import get_db
 from app.models import Deal, Order, Payment
 from app.pricing import SHIPPING_PRICE, first_group_price
 from app.providers import Provider
-from app.schemas import OrderIn, OrderOut, order_to_out
+from app.schemas import OrderCounts, OrderIn, OrderOut, order_to_out
 
 # How long an unpaid order keeps its item.
 HOLD_TIME = timedelta(minutes=15)
@@ -21,13 +21,6 @@ HOLD_TIME = timedelta(minutes=15)
 router = APIRouter(prefix="/api/orders")
 
 DbSession = Annotated[Session, Depends(get_db)]
-
-
-class OrderCounts(NamedTuple):
-    """How many orders one deal has."""
-
-    paid: int = 0  # these people have joined
-    items_taken: int = 0  # paid, or unpaid but still within its time
 
 
 def count_orders(db: Session, deal_id: int | None = None) -> dict[int, OrderCounts]:

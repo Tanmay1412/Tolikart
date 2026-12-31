@@ -1,19 +1,12 @@
 import { useEffect, useState } from 'react'
 import { Link, Navigate } from 'react-router'
 import { getMyOrders } from '../api/orders.js'
+import OrderStatus from '../components/OrderStatus.jsx'
 import PriceBreakdown from '../components/PriceBreakdown.jsx'
 import { formatDate } from '../utils/formatDate.js'
 import { getOrderResult } from '../utils/orderResult.js'
 
-const STATUS = {
-  pending: { label: 'Waiting for payment', className: 'bg-amber-50 text-amber-800' },
-  paid: { label: 'Paid', className: 'bg-emerald-50 text-emerald-700' },
-  expired: { label: 'Expired', className: 'bg-gray-100 text-gray-600' },
-  refunded: { label: 'Refunded', className: 'bg-sky-50 text-sky-800' },
-}
-
 function OrderCard({ order }) {
-  const status = STATUS[order.status]
   const result = getOrderResult(order)
 
   return (
@@ -31,9 +24,7 @@ function OrderCard({ order }) {
             Order #{order.id} · {formatDate(order.createdAt)}
           </p>
         </div>
-        <span className={`rounded-full px-3 py-1 text-sm font-medium ${status.className}`}>
-          {status.label}
-        </span>
+        <OrderStatus status={order.status} />
       </div>
 
       {order.status === 'pending' && (
@@ -82,6 +73,12 @@ function OrderCard({ order }) {
                 <dt>Refund</dt>
                 <dd className="text-right font-semibold text-gray-900">{result.refund}</dd>
               </div>
+              {result.delivery && (
+                <div className="flex justify-between gap-4">
+                  <dt>Delivery</dt>
+                  <dd className="text-right font-semibold text-gray-900">{result.delivery}</dd>
+                </div>
+              )}
             </dl>
           )}
         </div>

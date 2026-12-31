@@ -1,7 +1,10 @@
 import { useEffect, useState } from 'react'
 import { Routes, Route } from 'react-router'
 import { getMe, logOut } from './api/auth.js'
+import AdminOnly from './components/admin/AdminOnly.jsx'
 import Header from './components/Header.jsx'
+import AdminDealPage from './pages/admin/AdminDealPage.jsx'
+import AdminPage from './pages/admin/AdminPage.jsx'
 import AuthPage from './pages/AuthPage.jsx'
 import CheckoutPage from './pages/CheckoutPage.jsx'
 import MyOrdersPage from './pages/MyOrdersPage.jsx'
@@ -49,6 +52,12 @@ function App() {
           <Route path="/deals/:id/checkout" element={<CheckoutPage user={user} />} />
           <Route path="/orders" element={<MyOrdersPage user={user} />} />
           <Route path="/orders/:id/pay" element={<PaymentPage user={user} />} />
+          {/* AdminOnly decides whether the pages inside it are shown. */}
+          <Route path="/admin" element={<AdminOnly user={user} />}>
+            <Route index element={<AdminPage section="deals" />} />
+            <Route path="products" element={<AdminPage section="products" />} />
+            <Route path="deals/:id" element={<AdminDealPage />} />
+          </Route>
           {/* Different keys, so an error on one page doesn't stay on the other. */}
           <Route path="/login" element={<AuthPage key="login" user={user} onLogin={setUser} />} />
           <Route

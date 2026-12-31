@@ -32,9 +32,12 @@ function Header({ user, onLogOut }) {
               <span className="text-gray-700">
                 Hi, {user.name}
                 {user.isAdmin && (
-                  <span className="ml-2 rounded-full bg-emerald-50 px-2 py-1 text-xs text-emerald-700">
+                  <Link
+                    to="/admin"
+                    className="ml-2 rounded-full bg-emerald-50 px-2 py-1 text-xs text-emerald-700 hover:underline"
+                  >
                     Admin
-                  </span>
+                  </Link>
                 )}
               </span>
               <Link to="/orders" className="text-emerald-600 hover:underline">

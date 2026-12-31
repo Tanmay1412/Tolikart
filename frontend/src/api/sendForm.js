@@ -1,8 +1,8 @@
-// Sends a form to the backend as JSON and returns the answer.
+// Sends a form to the backend as JSON and returns the answer. Use PUT to change something.
 // Throws an Error with a message that can be shown to the user.
-export async function sendForm(url, form) {
+export async function sendForm(url, form, method = 'POST') {
   const response = await fetch(url, {
-    method: 'POST',
+    method,
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(form),
   })

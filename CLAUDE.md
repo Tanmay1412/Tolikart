@@ -36,8 +36,8 @@ Target: finished by **15 January 2027**.
 - [x] 3B. Simulated payments with signed results, verified on the backend, and refunds
 - [x] 4. Count paid orders as people joined
 - [x] 5. Close a deal when it's requested after its timer ends; set the final price and refund each order exactly once (see Design decisions)
-- [ ] **Now:** 6. Simple admin page
-- [ ] 7. Tests for prices, stock and refunds, GitHub Actions, README screenshots and demo
+- [x] 6. Simple admin page
+- [ ] **Now:** 7. Tests for prices, stock and refunds, GitHub Actions, README screenshots and demo
 
 ## Session start checklist
 When I say "hi" or start a new session, check these yourself first and tell me only what I need to do:
@@ -63,6 +63,9 @@ When I say "bye" or "done for today":
 - **Placing an order locks the deal's row** (`FOR UPDATE`), so two buyers can't both get the last item. Anything else that changes orders or stock must take the same lock.
 - **A payment counts once.** The backend trusts only results signed by the provider, and repeats change nothing. A payment that arrives after the hold still counts if an item is left and the deal is open; otherwise it's refunded in full. Failed attempts are recorded in `failed_payments` and never change the order.
 - **Refunds have two steps** (`backend/app/refunds.py`): `add_refund` saves it in the same commit as the order change, then `send_pending_refunds` sends it and retries if it failed. The database allows one refund per payment, and one open round per product.
+- **Every admin route lives in `backend/app/admin.py`**, whose router checks the role before each request (401 or 403). A test reads the route list from the app, so new routes are tested too.
+- **A deal with any order is frozen** (prices, stock, end time), for admins and for the seed script. Locks are always taken deal first, then product.
+- **Delivery** (`orders.delivery_status`): packed, shipped, delivered, one step at a time, only for paid orders of a deal that closed successfully.
 - **Table changes need an Alembic migration** in `backend/migrations/versions`. Migrations run when the backend starts, on the live site too, and must never delete data.
 
 ## Daily commands (from the project root)

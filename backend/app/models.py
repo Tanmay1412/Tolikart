@@ -127,6 +127,11 @@ class Order(Base):
             "status IN ('pending', 'paid', 'expired', 'refunded')",
             name="orders_status_check",
         ),
+        CheckConstraint(
+            "delivery_status IS NULL OR (status = 'paid'"
+            " AND delivery_status IN ('packed', 'shipped', 'delivered'))",
+            name="orders_delivery_check",
+        ),
         # The database itself refuses a second active order.
         Index(
             "one_active_order_per_user_and_deal",
@@ -141,6 +146,9 @@ class Order(Base):
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
     deal_id: Mapped[int] = mapped_column(ForeignKey("deals.id"), index=True)
     status: Mapped[str]  # read current_status instead, it knows about the time limit
+
+    # packed, shipped or delivered. Empty until an admin packs it.
+    delivery_status: Mapped[str | None]
 
     # What this buyer pays, saved so later price changes don't affect it.
     item_price: Mapped[int]  # paise

@@ -8,17 +8,18 @@ from sqlalchemy import select, text
 from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session, joinedload, selectinload
 
+from app.admin import router as admin_router
 from app.auth import router as auth_router
 from app.closing import settle_deals
 from app.database import engine, get_db
 from app.migrate import run_migrations
 from app.models import Deal
-from app.orders import OrderCounts, count_orders
+from app.orders import count_orders
 from app.orders import router as orders_router
 from app.payments import router as payments_router
 from app.providers import Provider
 from app.providers.base import ProviderError
-from app.schemas import DealOut, deal_to_out
+from app.schemas import DealOut, OrderCounts, deal_to_out
 from app.simulated_payments import router as simulated_payments_router
 
 logger = logging.getLogger(__name__)
@@ -38,6 +39,7 @@ app.include_router(auth_router)
 app.include_router(orders_router)
 app.include_router(payments_router)
 app.include_router(simulated_payments_router)
+app.include_router(admin_router)
 
 
 @app.exception_handler(ProviderError)

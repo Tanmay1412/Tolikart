@@ -115,10 +115,16 @@ def test_deals_and_orders_survive_the_closing_update(empty_database):
 
     assert_matches_models(empty_database)
     with empty_database.connect() as connection:
-        after = [connection.execute(text(f"SELECT * FROM {t}")).all() for t in tables]
+        delivery = connection.scalar(text("SELECT delivery_status FROM orders"))
+        # Compare the columns that existed before. New ones are added at the end.
+        after = [
+            [row[: len(old[0])] for row in connection.execute(text(f"SELECT * FROM {t}"))]
+            for t, old in zip(tables, before)
+        ]
         deal = connection.execute(
             text("SELECT people_joined, stock, closed_at, result FROM deals")
         ).one()
     assert after == before
+    assert delivery is None
     # Even an ended deal isn't closed by the update: its first visitor does that.
     assert tuple(deal) == (34, 100, None, None)

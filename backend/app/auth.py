@@ -56,10 +56,6 @@ def get_admin_user(user: CurrentUser) -> User:
     return user
 
 
-# Endpoints only admins may use take a parameter of this type.
-AdminUser = Annotated[User, Depends(get_admin_user)]
-
-
 def start_session(db: Session, response: Response, user: User) -> None:
     """Saves a new login and gives the browser its cookie."""
     now = datetime.now(timezone.utc)

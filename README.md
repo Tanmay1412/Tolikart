@@ -4,7 +4,7 @@ Tolikart is a group-buying store. Each deal has a **timer**, **limited stock** a
 
 **Live demo:** https://tolikart.onrender.com (the first load may take about a minute on the free plan)
 
-> **Status:** work in progress. Browsing deals, sign up, login, checkout, simulated payments, My Orders, and closing deals with their refunds all work. A simple admin page is coming next.
+> **Status:** work in progress. Browsing deals, sign up, login, checkout, simulated payments, My Orders, closing deals with their refunds, and the admin page all work. GitHub Actions, screenshots and a demo are coming next.
 
 > **Demo store: starting numbers are sample data.** Each deal starts with a made-up number of people, so the store doesn't look empty. Every real paid order adds one to it.
 
@@ -40,6 +40,23 @@ There is no background job, because the free server sleeps when nobody visits. I
 - **All or nothing:** the result, the refunds and the new round are saved in one database transaction. The result never changes afterwards.
 - **Late buyers:** unpaid orders expire when the deal closes. A payment that arrives after the timer ends is refunded in full.
 - **Failed refunds:** a refund is saved first and sent second. If sending fails, it stays pending and later requests try again. Each refund always uses the same key, so the provider can tell a retry from a new refund and doesn't pay twice.
+
+## The admin page
+
+Admins get an **Admin** link in the header. It opens `/admin`, where they can:
+
+- list, add and edit **products**
+- see open and closed **deals**, and create one for a product that has no open deal
+- see the **orders** in a deal, and mark paid ones packed, shipped, then delivered. Buyers see this in My Orders.
+
+The backend checks the role on every admin request: **401** if nobody is logged in, **403** if they aren't an admin. It also enforces these rules:
+
+- A deal ends in the future, at most a year away.
+- A larger group always pays less, and every group price is below the normal price.
+- A product has only one open deal.
+- After the first order, a deal's prices, stock and end time can't be changed, even if that order was never paid. Closed deals are read-only.
+- Orders can be delivered only after the deal closes successfully, one step at a time.
+- Admins can't mark orders paid, edit amounts or delete orders: the API has no route for it.
 
 ## Payments are simulated
 
@@ -157,7 +174,7 @@ You don't need this to keep deals open: when one ends, a new round starts by its
 .\reset-deals.ps1
 ```
 
-This also resets the open deals' starting numbers, stock and price levels. Orders are kept, so paid orders still count as people joined. A deal whose timer has already ended is closed instead of reopened, and closed deals are never changed.
+This also resets the open deals' starting numbers, stock and price levels. Orders are kept, so paid orders still count as people joined. A deal whose timer has already ended is closed instead of reopened. Closed deals and deals with any order are never changed.
 
 ### Refresh the live deals
 
@@ -182,6 +199,16 @@ New accounts are never admins. Sign up on the website first, then run this with 
 cd backend
 .\venv\Scripts\python.exe -m app.make_admin you@example.com
 cd ..
+```
+
+For an account on the **live site**, sign up there first. Then run these one at a time, and paste the Neon connection string when asked:
+
+```powershell
+$env:DATABASE_URL = Read-Host "Neon connection string"
+cd backend
+.\venv\Scripts\python.exe -m app.make_admin you@example.com
+cd ..
+Remove-Item Env:DATABASE_URL
 ```
 
 ### Change the database tables
@@ -228,6 +255,7 @@ tolikart/
 │   │   ├── payments.py    # Paying for an order (/api/orders/{id}/payment, /api/payments/confirm)
 │   │   ├── providers/     # The payment provider interface and the simulated provider
 │   │   ├── simulated_payments.py  # The buttons on the test payment page
+│   │   ├── admin.py       # The admin API (/api/admin/...)
 │   │   ├── closing.py     # Closing a deal when its timer has ended, and opening the next round
 │   │   ├── refunds.py     # Sending money back, once per payment
 │   │   ├── pricing.py     # What a buyer pays to join, and the group price
@@ -249,7 +277,7 @@ tolikart/
 │   │   ├── api/           # Functions that call the backend
 │   │   ├── components/    # Reusable pieces of the page
 │   │   ├── hooks/         # Shared page logic (loading a deal)
-│   │   ├── pages/         # The product list, deal page, checkout, payment, My Orders, login and sign up
+│   │   ├── pages/         # The product list, deal page, checkout, payment, My Orders, login, sign up and admin
 │   │   ├── utils/         # Small helper functions
 │   │   ├── App.jsx        # Page routes
 │   │   └── main.jsx       # Entry point

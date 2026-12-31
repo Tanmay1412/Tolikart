@@ -347,6 +347,32 @@ def test_seed_never_changes_a_closed_deal(db):
     assert {d.starting_people for d in open_deals if d.product_id == 1} == {34}
 
 
+def test_seed_never_changes_a_deal_with_orders(client, db):
+    seed(db)
+    order_and_start(client, "asha")
+    deal = db.get(Deal, 1)
+    deal.stock = 7
+    deal.starting_people = 77
+    db.commit()
+    before = snapshot(db, 1)
+    others = snapshot(db, 2)
+
+    seed(db)
+
+    assert snapshot(db, 1) == before
+    assert snapshot(db, 2) != others  # nobody ordered this one, so its timer restarts
+
+
+def test_seed_removes_price_levels_that_are_not_in_the_sample(db):
+    seed(db)
+    db.add(PriceLevel(deal_id=1, people=20, price=1))
+    db.commit()
+
+    seed(db)
+
+    assert snapshot(db, 1)[1] == [(50, 149900), (10, 179900)]
+
+
 def test_seed_closes_an_ended_deal_instead_of_reopening_it(client, deal, db, provider):
     deal.product.name = SAMPLE_PRODUCTS[0]["name"]
     set_people(db, deal, 9)

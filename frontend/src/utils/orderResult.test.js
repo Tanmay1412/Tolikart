@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { getOrderResult } from './orderResult.js'
 
-const paid = { status: 'paid', dealResult: null, finalPrice: null, refund: null }
+const paid = { status: 'paid', dealResult: null, finalPrice: null, refund: null, deliveryStatus: null }
 
 describe('getOrderResult', () => {
   it('has nothing to say about unpaid orders', () => {
@@ -47,6 +47,17 @@ describe('getOrderResult', () => {
     expect(result.text).toContain('the difference back')
     expect(result.finalPrice).toBe('₹600')
     expect(result.refund).toBe('₹200 (on its way, simulated)')
+  })
+
+  it('shows the delivery status only after the deal closed successfully', () => {
+    const closed = { ...paid, dealResult: 'first_price', finalPrice: 80000 }
+
+    expect(getOrderResult(closed).delivery).toBe('Not packed yet')
+    expect(getOrderResult({ ...closed, deliveryStatus: 'shipped' }).delivery).toBe('Shipped')
+    expect(getOrderResult(paid).delivery).toBeUndefined()
+    expect(
+      getOrderResult({ ...paid, status: 'refunded', dealResult: 'cancelled' }).delivery,
+    ).toBeUndefined()
   })
 
   it("does not show the deal's final price to someone who paid too late", () => {
