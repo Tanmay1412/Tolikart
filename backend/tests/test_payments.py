@@ -269,17 +269,16 @@ def test_partly_refunded_buyer_still_counts(client, deal, db):
 
 
 def test_each_deal_counts_its_own_orders(client, deal, db):
-    db.add(
-        Deal(
-            product=Product(
-                name="Other", category="Home", image="/x.svg", normal_price=99900
-            ),
-            starting_people=30,
-            stock=5,
-            ends_at=deal.ends_at,
-            price_levels=[PriceLevel(people=10, price=80000)],
-        )
+    other = Deal(
+        starting_people=30,
+        stock=5,
+        ends_at=deal.ends_at,
+        price_levels=[PriceLevel(people=10, price=80000)],
     )
+    other.copy_product(
+        Product(name="Other", category="Home", image="/x.svg", normal_price=99900)
+    )
+    db.add(other)
     db.commit()
     confirm(client, simulate(client, order_and_start(client, "asha")))
 

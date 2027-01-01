@@ -192,6 +192,84 @@ def test_normal_price_must_stay_above_the_open_deals_prices(admin, deal):
     assert response.status_code == 200
 
 
+# What a deal and an order show about the product.
+NEW_LAMP = {
+    "name": "Better Lamp",
+    "category": "Office",
+    "image": "/images/new-lamp.svg",
+    "normalPrice": 120000,
+}
+OLD_LAMP = {
+    "name": "Test Lamp",
+    "category": "Home",
+    "image": "/images/lamp.svg",
+    "normalPrice": 99900,
+}
+
+
+def product_details(body):
+    return {name: body[name] for name in OLD_LAMP}
+
+
+def test_editing_a_product_changes_only_its_next_deal(admin, buy, client, deal, db):
+    buy("asha")
+    assert admin.put("/api/admin/products/1", json=NEW_LAMP).status_code == 200
+
+    # The open deal and its order keep the old details, everywhere they're shown.
+    assert product_details(client.get("/api/deals").json()[0]) == OLD_LAMP
+    assert product_details(client.get("/api/deals/1").json()) == OLD_LAMP
+    assert product_details(admin.get("/api/admin/deals/1").json()) == OLD_LAMP
+    for orders in [my_orders(client), admin.get("/api/admin/deals/1/orders").json()]:
+        assert (orders[0]["productName"], orders[0]["image"]) == (
+            OLD_LAMP["name"],
+            OLD_LAMP["image"],
+        )
+
+    # When it closes, the new round gets the new details and the old one doesn't.
+    end_deal(db, deal)
+    new, old = admin.get("/api/admin/deals").json()
+    assert (new["id"], new["isOpen"]) == (2, True)
+    assert product_details(new) == NEW_LAMP
+    assert (old["id"], old["isOpen"]) == (1, False)
+    assert product_details(old) == OLD_LAMP
+
+
+def test_editing_a_product_never_changes_a_closed_deal(admin, buy, client, deal, db):
+    buy("asha")
+    end_deal(db, deal)
+    before = client.get("/api/deals/1").json(), my_orders(client)
+    assert before[0]["result"] is not None
+
+    assert admin.put("/api/admin/products/1", json=NEW_LAMP).status_code == 200
+
+    assert (client.get("/api/deals/1").json(), my_orders(client)) == before
+
+
+def test_the_next_round_stays_below_a_lowered_normal_price(admin, client, deal, db):
+    """The lowest price the product may get: one paisa above the deal's ₹800."""
+    lower = {**OLD_LAMP, "normalPrice": 80001}
+    assert admin.put("/api/admin/products/1", json=lower).status_code == 200
+
+    # The deal still shows ₹999, but ₹900 would be too much for the next round.
+    response = admin.put("/api/admin/deals/1", json=terms())
+    assert response.status_code == 422
+    assert "the product's new normal price" in response.json()["detail"]
+
+    end_deal(db, deal)
+    new = client.get("/api/deals").json()[0]
+    assert (new["normalPrice"], new["firstGroupPrice"]) == (80001, 80000)
+
+
+def test_a_raised_normal_price_does_not_loosen_the_open_deal(admin, deal):
+    """The deal's own normal price is still ₹999."""
+    assert admin.put("/api/admin/products/1", json=NEW_LAMP).status_code == 200
+
+    too_high = terms(priceLevels=[{"people": 10, "price": 99900}])
+    assert admin.put("/api/admin/deals/1", json=too_high).status_code == 422
+    just_below = terms(priceLevels=[{"people": 10, "price": 99899}])
+    assert admin.put("/api/admin/deals/1", json=just_below).status_code == 200
+
+
 def test_unknown_ids(admin, deal):
     assert admin.put("/api/admin/products/9", json=PRODUCT).status_code == 404
     assert admin.get("/api/admin/deals/9").status_code == 404

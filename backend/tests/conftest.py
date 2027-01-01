@@ -65,12 +65,6 @@ def deal(db):
     """One saved deal. Its price levels are added smallest first on purpose."""
     india_time = timezone(timedelta(hours=5, minutes=30))
     deal = Deal(
-        product=Product(
-            name="Test Lamp",
-            category="Home",
-            image="/images/lamp.svg",
-            normal_price=99900,
-        ),
         starting_people=12,
         stock=5,
         ends_at=datetime(2030, 1, 1, 17, 30, tzinfo=india_time),
@@ -78,6 +72,14 @@ def deal(db):
             PriceLevel(people=10, price=80000),
             PriceLevel(people=50, price=60000),
         ],
+    )
+    deal.copy_product(
+        Product(
+            name="Test Lamp",
+            category="Home",
+            image="/images/lamp.svg",
+            normal_price=99900,
+        )
     )
     db.add(deal)
     db.commit()

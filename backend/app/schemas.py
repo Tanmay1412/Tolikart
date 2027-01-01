@@ -91,10 +91,11 @@ def deal_to_out(deal: Deal, paid_orders: int, items_taken: int) -> DealOut:
     item_price = first_group_price(deal)
     return DealOut(
         id=deal.id,
-        name=deal.product.name,
-        category=deal.product.category,
-        image=deal.product.image,
-        normal_price=deal.product.normal_price,
+        # The deal's own copy, not the product's details today.
+        name=deal.product_name,
+        category=deal.category,
+        image=deal.image,
+        normal_price=deal.normal_price,
         lowest_group_price=min(level.price for level in deal.price_levels),
         # Already sorted by the relationship in models.py.
         price_levels=[
@@ -170,8 +171,8 @@ def order_to_out(order: Order) -> OrderOut:
     return OrderOut(
         id=order.id,
         deal_id=order.deal_id,
-        product_name=order.deal.product.name,
-        image=order.deal.product.image,
+        product_name=order.deal.product_name,
+        image=order.deal.image,
         status=order.current_status,
         item_price=order.item_price,
         shipping_price=order.shipping_price,

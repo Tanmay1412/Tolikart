@@ -6,7 +6,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse
 from sqlalchemy import select, text
 from sqlalchemy.exc import OperationalError
-from sqlalchemy.orm import Session, joinedload, selectinload
+from sqlalchemy.orm import Session, selectinload
 
 from app.admin import router as admin_router
 from app.auth import router as auth_router
@@ -72,8 +72,8 @@ def list_deals(db: DbSession, provider: Provider) -> list[DealOut]:
 
     query = (
         select(Deal)
-        # Load the linked rows now, instead of running extra queries per deal.
-        .options(joinedload(Deal.product), selectinload(Deal.price_levels))
+        # Load the price levels now, instead of running an extra query per deal.
+        .options(selectinload(Deal.price_levels))
         .where(Deal.closed_at.is_(None))
         # By product, so a new round keeps its place in the list.
         .order_by(Deal.product_id)

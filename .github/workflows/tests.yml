@@ -1,0 +1,68 @@
+# Runs on every push and pull request. Render deploys only if both jobs pass
+# (autoDeployTrigger in render.yaml).
+name: Tests
+
+on:
+  push:
+  pull_request:
+
+# The jobs only read the code. They use no secrets.
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    name: Backend tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      # Only for the empty database below, which is deleted after the run.
+      POSTGRES_USER: tolikart
+      POSTGRES_PASSWORD: only-for-github-actions
+      POSTGRES_DB: tolikart
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: tolikart
+          POSTGRES_PASSWORD: only-for-github-actions
+          POSTGRES_DB: tolikart
+        ports:
+          - 5432:5432
+        # Wait until the database is ready before running the steps.
+        options: >-
+          --health-cmd "pg_isready -U tolikart"
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: 3.12.4 # the same as on Render
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+      - run: pip install -r requirements.txt
+      - run: python -m pytest
+
+  frontend:
+    name: Frontend tests, lint and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22.14.0 # the same as on Render
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - run: npm run lint
+      - run: npm run build

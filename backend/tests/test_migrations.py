@@ -128,3 +128,51 @@ def test_deals_and_orders_survive_the_closing_update(empty_database):
     assert delivery is None
     # Even an ended deal isn't closed by the update: its first visitor does that.
     assert tuple(deal) == (34, 100, None, None)
+
+
+def test_deals_get_a_copy_of_their_products_details(empty_database):
+    run_migrations(empty_database, "0006")
+    with empty_database.begin() as connection:
+        connection.execute(
+            text(
+                "INSERT INTO users (name, email, password_hash, is_admin)"
+                " VALUES ('Asha', 'asha@example.com', 'hash', false);"
+                "INSERT INTO products (name, category, image, normal_price) VALUES"
+                " ('Lamp', 'Home', '/lamp.svg', 99900),"
+                " ('Serum', 'Beauty', '/serum.svg', 79950);"
+                # A closed deal, its next round, and another product's deal.
+                "INSERT INTO deals (product_id, people_joined, ends_at, stock,"
+                " closed_at, final_people, result, final_price) VALUES"
+                " (1, 34, '2026-12-01T12:00:00Z', 100, now(), 35, 'first_price', 80000),"
+                " (1, 34, '2030-01-01T12:00:00Z', 100, NULL, NULL, NULL, NULL),"
+                " (2, 15, '2030-01-01T12:00:00Z', 100, NULL, NULL, NULL, NULL);"
+                "INSERT INTO price_levels (deal_id, people, price)"
+                " VALUES (1, 10, 80000), (2, 10, 80000), (3, 10, 59950);"
+                "INSERT INTO orders (user_id, deal_id, status, item_price,"
+                " shipping_price, name, phone, address, pincode, created_at, expires_at)"
+                " VALUES (1, 1, 'paid', 80000, 4900, 'Asha', '9876543210',"
+                " '12 MG Road', '560038', now(), now())"
+            )
+        )
+        tables = ["users", "products", "deals", "price_levels", "orders"]
+        read = "SELECT * FROM {} ORDER BY id"
+        before = [connection.execute(text(read.format(t))).all() for t in tables]
+
+    run_migrations(empty_database)
+
+    assert_matches_models(empty_database)
+    with empty_database.connect() as connection:
+        # Compare the columns that existed before. New ones are added at the end.
+        after = [
+            [row[: len(old[0])] for row in connection.execute(text(read.format(t)))]
+            for t, old in zip(tables, before)
+        ]
+        details = connection.execute(
+            text(
+                "SELECT product_name, category, image, normal_price"
+                " FROM deals ORDER BY id"
+            )
+        ).all()
+    assert after == before
+    lamp, serum = ("Lamp", "Home", "/lamp.svg", 99900), ("Serum", "Beauty", "/serum.svg", 79950)
+    assert [tuple(row) for row in details] == [lamp, lamp, serum]

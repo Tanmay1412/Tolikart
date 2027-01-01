@@ -9,7 +9,7 @@ from datetime import datetime, timedelta, timezone
 from sqlalchemy import select, update
 from sqlalchemy.orm import Session, joinedload
 
-from app.models import Deal, Order, Payment, PriceLevel
+from app.models import Deal, Order, Payment, PriceLevel, Product
 from app.pricing import first_group_price, group_price
 from app.providers.base import PaymentProvider
 from app.refunds import add_refund, send_pending_refunds
@@ -87,14 +87,17 @@ def close_deal(db: Session, deal: Deal) -> None:
 
     # Save the closing first: a product can have only one open round.
     db.flush()
-    db.add(next_round(deal, now))
+    # Locked, so an admin can't edit the product while its details are copied.
+    product = db.get(
+        Product, deal.product_id, with_for_update=True, populate_existing=True
+    )
+    db.add(next_round(deal, product, now))
 
 
-def next_round(deal: Deal, now: datetime) -> Deal:
-    """A new deal for the same product. The old one stays as history."""
+def next_round(deal: Deal, product: Product, now: datetime) -> Deal:
+    """A new deal with the product's details today. The old one stays as history."""
     days = random.randint(SHORTEST_ROUND, LONGEST_ROUND)
-    return Deal(
-        product_id=deal.product_id,
+    new_deal = Deal(
         starting_people=deal.starting_people,
         stock=deal.stock,
         ends_at=now + timedelta(days=days),
@@ -103,3 +106,5 @@ def next_round(deal: Deal, now: datetime) -> Deal:
             for level in deal.price_levels
         ],
     )
+    new_deal.copy_product(product)
+    return new_deal

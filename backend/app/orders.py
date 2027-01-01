@@ -129,7 +129,7 @@ def list_my_orders(
         select(Order)
         .where(Order.user_id == user.id)
         .options(
-            joinedload(Order.deal).joinedload(Deal.product),
+            joinedload(Order.deal),
             joinedload(Order.payment).joinedload(Payment.refund),
         )
         .order_by(Order.id.desc())

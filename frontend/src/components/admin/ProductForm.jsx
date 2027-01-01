@@ -38,6 +38,11 @@ function ProductForm({ product, onSaved, onCancel }) {
       <h3 className="font-semibold text-gray-900">
         {product ? `Edit ${product.name}` : 'Add a product'}
       </h3>
+      {product && (
+        <p className="text-sm text-gray-500">
+          Changes show from the product's next deal. Its open and closed deals stay as they are.
+        </p>
+      )}
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <label className="block text-sm font-medium text-gray-700">

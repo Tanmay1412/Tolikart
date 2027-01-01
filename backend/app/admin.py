@@ -70,11 +70,18 @@ def add_product(data: ProductIn, db: DbSession) -> ProductOut:
 
 @router.put("/products/{product_id}")
 def edit_product(product_id: int, data: ProductIn, db: DbSession) -> ProductOut:
+    """Changes the product for its next deals. Existing deals keep their own copy."""
     product = lock_product(db, product_id)
 
+    # The next round reuses the open deal's price levels with the new normal price.
     open_deal = find_open_deal(db, product_id)
     if open_deal is not None:
-        check_below_normal_price(open_deal.price_levels, data.normal_price)
+        check_prices_below(
+            data.normal_price,
+            open_deal.price_levels,
+            "The open deal's group prices must stay below the normal price,"
+            " because the next deal uses them again",
+        )
 
     for name, value in data.model_dump().items():
         setattr(product, name, value)
@@ -96,7 +103,7 @@ def save_product(db: Session) -> None:
 def lock_product(db: Session, product_id: int) -> Product:
     """Locks the product, so its normal price and its deal can't change separately.
 
-    Closing a deal also waits for this, because it adds a new round. Anything that
+    Closing a deal also takes this lock, to copy the product to the new round. Anything that
     needs both locks takes the deal's first, as closing does.
     """
     product = db.get(Product, product_id, with_for_update=True, populate_existing=True)
@@ -122,7 +129,7 @@ def list_all_deals(db: DbSession) -> list[AdminDealOut]:
     """Returns open and closed deals, newest first."""
     query = (
         select(Deal)
-        .options(joinedload(Deal.product), selectinload(Deal.price_levels))
+        .options(selectinload(Deal.price_levels))
         .order_by(Deal.id.desc())
     )
     deals = db.scalars(query).all()
@@ -154,10 +161,9 @@ def create_deal(data: DealIn, db: DbSession) -> AdminDealOut:
         raise HTTPException(
             status_code=409, detail="This product already has an open deal"
         )
-    check_terms(data, product)
+    check_terms(data, product.normal_price)
 
     deal = Deal(
-        product_id=product.id,
         starting_people=0,  # only the sample deals start with a made-up number
         stock=data.stock,
         ends_at=data.ends_at,
@@ -166,6 +172,7 @@ def create_deal(data: DealIn, db: DbSession) -> AdminDealOut:
             for level in data.price_levels
         ],
     )
+    deal.copy_product(product)
     db.add(deal)
     db.commit()
     # Read it again, so its price levels come back in order.
@@ -187,7 +194,15 @@ def edit_deal(deal_id: int, data: DealTermsIn, db: DbSession) -> AdminDealOut:
         raise HTTPException(
             status_code=409, detail="This deal has orders, so it can't be changed"
         )
-    check_terms(data, lock_product(db, deal.product_id))
+    check_terms(data, deal.normal_price)
+    # The product may have a lower normal price by now. The next round gets that one.
+    product = lock_product(db, deal.product_id)
+    check_prices_below(
+        product.normal_price,
+        data.price_levels,
+        "Every group price must also be below the product's new normal price,"
+        " because the next deal uses them again",
+    )
 
     deal.stock = data.stock
     deal.ends_at = data.ends_at
@@ -210,7 +225,7 @@ def admin_out(db: Session, deal: Deal) -> AdminDealOut:
     return deal_to_admin_out(deal, counts, count_all_orders(db, deal.id))
 
 
-def check_terms(terms: DealTermsIn, product: Product) -> None:
+def check_terms(terms: DealTermsIn, normal_price: int) -> None:
     """The rules every deal must follow. Answers 422 if one is broken."""
     now = datetime.now(timezone.utc)
     if terms.ends_at <= now:
@@ -228,16 +243,16 @@ def check_terms(terms: DealTermsIn, product: Product) -> None:
             raise HTTPException(
                 status_code=422, detail="A larger group must always get a lower price"
             )
-    check_below_normal_price(levels, product.normal_price)
+    check_prices_below(
+        normal_price, levels, "Every group price must be below the normal price"
+    )
 
 
-def check_below_normal_price(
-    levels: list[PriceLevel] | list[PriceLevelIn], normal_price: int
+def check_prices_below(
+    normal_price: int, levels: list[PriceLevel] | list[PriceLevelIn], message: str
 ) -> None:
     if any(level.price >= normal_price for level in levels):
-        raise HTTPException(
-            status_code=422, detail="Every group price must be below the normal price"
-        )
+        raise HTTPException(status_code=422, detail=message)
 
 
 # --- Orders ---
@@ -252,7 +267,7 @@ def list_deal_orders(deal_id: int, db: DbSession) -> list[OrderOut]:
         select(Order)
         .where(Order.deal_id == deal_id)
         .options(
-            joinedload(Order.deal).joinedload(Deal.product),
+            joinedload(Order.deal),
             joinedload(Order.payment).joinedload(Payment.refund),
         )
         .order_by(Order.id)

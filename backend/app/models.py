@@ -79,6 +79,12 @@ class Deal(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     product_id: Mapped[int] = mapped_column(ForeignKey("products.id"))
+    # Copied from the product when the deal is created (see copy_product), so
+    # editing the product never changes this deal or its orders.
+    product_name: Mapped[str]
+    category: Mapped[str]
+    image: Mapped[str]
+    normal_price: Mapped[int]  # paise
     # A fixed sample number, so the demo doesn't look empty. It never changes when
     # someone pays: people joined = this + paid orders (see count_orders).
     # The column kept its old name, so the live site needs no table change.
@@ -97,6 +103,14 @@ class Deal(Base):
     price_levels: Mapped[list["PriceLevel"]] = relationship(
         back_populates="deal", order_by="PriceLevel.people.desc()"
     )
+
+    def copy_product(self, product: "Product") -> None:
+        """Links the deal to its product and keeps a copy of the details."""
+        self.product = product
+        self.product_name = product.name
+        self.category = product.category
+        self.image = product.image
+        self.normal_price = product.normal_price
 
     @property
     def is_open(self) -> bool:

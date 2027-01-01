@@ -189,14 +189,9 @@ def test_buyers_can_join_the_new_round_and_keep_their_history(client, deal, db):
 
 
 def test_database_refuses_a_second_open_round(deal, db):
-    db.add(
-        Deal(
-            product_id=deal.product_id,
-            starting_people=1,
-            stock=1,
-            ends_at=deal.ends_at,
-        )
-    )
+    second = Deal(starting_people=1, stock=1, ends_at=deal.ends_at)
+    second.copy_product(deal.product)
+    db.add(second)
     with pytest.raises(IntegrityError, match="one_open_deal_per_product"):
         db.commit()
     db.rollback()
@@ -371,6 +366,23 @@ def test_seed_removes_price_levels_that_are_not_in_the_sample(db):
     seed(db)
 
     assert snapshot(db, 1)[1] == [(50, 149900), (10, 179900)]
+
+
+def test_seed_resets_the_deals_copy_of_the_product_too(client, db):
+    seed(db)
+    deal = db.get(Deal, 1)
+    deal.normal_price = 1
+    deal.product_name = "Old name"
+    db.commit()
+
+    seed(db)
+
+    earbuds = client.get("/api/deals/1").json()
+    sample = SAMPLE_PRODUCTS[0]
+    assert (earbuds["name"], earbuds["normalPrice"]) == (
+        sample["name"],
+        sample["normal_price"],
+    )
 
 
 def test_seed_closes_an_ended_deal_instead_of_reopening_it(client, deal, db, provider):

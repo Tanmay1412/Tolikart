@@ -120,7 +120,10 @@ def seed_product(db: Session, sample: dict, now: datetime) -> None:
         if has_orders or not deal.is_open:
             return
 
-    product = db.scalar(select(Product).where(Product.name == sample["name"]))
+    # Locked, so an admin can't change its normal price meanwhile.
+    product = db.scalar(
+        select(Product).where(Product.name == sample["name"]).with_for_update()
+    )
     if product is None:
         product = Product(name=sample["name"])
         db.add(product)
@@ -131,12 +134,13 @@ def seed_product(db: Session, sample: dict, now: datetime) -> None:
     db.flush()
 
     if deal is None:
-        deal = Deal(product_id=product.id)
-        db.add(deal)
+        deal = Deal()
+    deal.copy_product(product)
     deal.starting_people = sample["starting_people"]
     deal.stock = sample["stock"]
     deal.ends_at = now + timedelta(days=sample["days_left"])
 
+    db.add(deal)
     db.flush()
 
     # Replace all the levels, in case an admin added other ones.

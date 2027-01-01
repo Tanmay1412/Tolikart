@@ -20,7 +20,8 @@ Tolikart is a group-buying store. Each deal has a **timer**, **limited stock** a
 - `frontend/` — React (JavaScript, not TypeScript), Vite, Tailwind CSS
 - `backend/` — FastAPI, SQLAlchemy, PostgreSQL, pytest (backend work starts in week 2)
 - Payments: **simulated** (`backend/app/providers/`), no real money. Razorpay asks for PAN details, so it isn't used. A real provider can be added behind the same interface later, in **test mode only**. Never use live keys, and never ask buyers for card or UPI details.
-- Docker Compose (`docker-compose.yml`) runs the local database only. GitHub Actions come later; don't add it until asked.
+- Docker Compose (`docker-compose.yml`) runs the local database only.
+- GitHub Actions (`.github/workflows/tests.yml`) runs every test on each push and pull request. Render deploys only after it passes (`autoDeployTrigger` in `render.yaml`).
 - The developer uses **Windows**: give PowerShell commands (e.g. `.\venv\Scripts\Activate.ps1`, `copy`, backslash paths), not macOS/Linux ones.
 
 ## Roadmap (tick items as they get done)
@@ -65,6 +66,7 @@ When I say "bye" or "done for today":
 - **Refunds have two steps** (`backend/app/refunds.py`): `add_refund` saves it in the same commit as the order change, then `send_pending_refunds` sends it and retries if it failed. The database allows one refund per payment, and one open round per product.
 - **Every admin route lives in `backend/app/admin.py`**, whose router checks the role before each request (401 or 403). A test reads the route list from the app, so new routes are tested too.
 - **A deal with any order is frozen** (prices, stock, end time), for admins and for the seed script. Locks are always taken deal first, then product.
+- **A deal keeps its own copy of the product** (`copy_product` in `backend/app/models.py`): name, category, image and normal price, copied when the deal is created. Show the deal's copy, never the product's. Because the next round reuses the price levels, a product's normal price must also stay above its open deal's levels.
 - **Delivery** (`orders.delivery_status`): packed, shipped, delivered, one step at a time, only for paid orders of a deal that closed successfully.
 - **Table changes need an Alembic migration** in `backend/migrations/versions`. Migrations run when the backend starts, on the live site too, and must never delete data.
 
