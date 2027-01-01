@@ -105,7 +105,7 @@ BODIES = {
 def test_everyone_else_is_blocked(client, deal, db, method, path):
     url = path.format(deal_id=1, product_id=1, order_id=1)
     body = BODIES.get((method, path))
-    before = list(db.execute(select(Product.name, Deal.stock, Deal.ends_at)))
+    before = list(db.execute(select(Product.name, Deal.stock, Deal.ends_at).join(Deal.product)))
 
     for json in (body, {}):  # also with a wrong body: the role is checked first
         client.cookies.clear()
@@ -119,7 +119,7 @@ def test_everyone_else_is_blocked(client, deal, db, method, path):
         assert response.status_code == 403
         assert response.json() == {"detail": "Admins only"}
 
-    assert list(db.execute(select(Product.name, Deal.stock, Deal.ends_at))) == before
+    assert list(db.execute(select(Product.name, Deal.stock, Deal.ends_at).join(Deal.product))) == before
 
 
 def test_the_role_is_checked_on_every_request(admin, db):
