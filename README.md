@@ -1,12 +1,41 @@
 # Tolikart
 
-Tolikart is a group-buying store. Each deal has a **timer**, **limited stock** and **price levels**: the more people who buy before the timer ends, the lower the price for everyone.
+[![Tests](https://github.com/Tanmay1412/Tolikart/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/Tanmay1412/Tolikart/actions/workflows/tests.yml)
 
-**Live demo:** https://tolikart.onrender.com (the first load may take about a minute on the free plan)
+Tolikart is a group-buying store: the more people who join a deal before its timer ends, the less everyone pays. Buyers pay when they join. If the group reaches a lower price, each of them gets the difference back.
 
-> **Status:** work in progress. Browsing deals, sign up, login, checkout, simulated payments, My Orders, closing deals with their refunds, and the admin page all work. GitHub Actions, screenshots and a demo are coming next.
+**Live site: https://tolikart.onrender.com** (the first load can take about a minute, because the free server sleeps when nobody is using it)
 
-> **Demo store: starting numbers are sample data.** Each deal starts with a made-up number of people, so the store doesn't look empty. Every real paid order adds one to it.
+It's a learning project built with React, FastAPI and PostgreSQL. **Payments are simulated and the starting numbers are sample data**, so no real money moves and nothing is delivered.
+
+## Screenshots
+
+All names and addresses are made up.
+
+| | Desktop | Phone |
+|---|---|---|
+| **Store** | <img src="docs/screenshots/store-desktop.png" alt="The store on a desktop: product cards with prices and people joined" width="560"> | <img src="docs/screenshots/store-phone.png" alt="The store on a phone" width="170"> |
+| **Deal** | <img src="docs/screenshots/deal-desktop.png" alt="A deal with its countdown, 49 people joined and two price levels" width="560"> | <img src="docs/screenshots/deal-phone.png" alt="A deal on a phone" width="170"> |
+| **Checkout** | <img src="docs/screenshots/checkout-desktop.png" alt="Checkout with delivery details and an order summary" width="560"> | <img src="docs/screenshots/checkout-phone.png" alt="Checkout on a phone" width="170"> |
+| **My Orders, with a refund** | <img src="docs/screenshots/my-orders-desktop.png" alt="An order for 849 rupees with a 200 rupee refund, marked shipped" width="560"> | <img src="docs/screenshots/my-orders-phone.png" alt="The same order on a phone" width="170"> |
+| **Admin: deals** | <img src="docs/screenshots/admin-desktop.png" alt="The admin list of open deals" width="560"> | <img src="docs/screenshots/admin-phone.png" alt="The admin list on a phone" width="170"> |
+| **Admin: orders in a deal** | <img src="docs/screenshots/admin-orders-desktop.png" alt="A closed deal with its orders, refunds and delivery buttons" width="560"> | <img src="docs/screenshots/admin-orders-phone.png" alt="A closed deal on a phone" width="170"> |
+
+## Features
+
+**Buyers** can:
+
+- search and filter deals, and see the countdown, stock and price levels
+- sign up, log in, and join a deal with a delivery address
+- pay on a test page that can also fail, then try again
+- follow the order in My Orders: the final price, the refund and the delivery
+
+**Admins** can:
+
+- add and edit products, and create deals
+- see every deal and its orders, and mark orders packed, shipped and delivered
+
+**The store** does the rest: it holds stock for 15 minutes while someone pays, closes each deal when its timer ends, sends the refunds and opens the next round.
 
 ## How group pricing works
 
@@ -32,7 +61,49 @@ Rules:
 - An unpaid order holds one item for **15 minutes**, then the item goes back into stock.
 - Money is stored as whole **paise** (₹800 = `80000`), never as decimals.
 
-## How a deal closes
+## Architecture
+
+```mermaid
+flowchart LR
+    Browser["Browser<br>React app"]
+    subgraph Render
+        Site["Static site<br>serves the React files"]
+        API["FastAPI backend<br>prices, stock, orders, refunds"]
+        Pay["Simulated payment provider<br>signs each result"]
+    end
+    DB[("PostgreSQL<br>on Neon")]
+
+    Browser -->|pages| Site
+    Browser -->|"/api requests"| Site
+    Site -->|"passes on /api"| API
+    API --> DB
+    API <--> Pay
+```
+
+The provider is part of the backend, behind a small interface, so a real one could replace it. Each push to GitHub runs all the tests, and Render deploys only if they pass.
+
+| Part     | Tools                                                |
+|----------|------------------------------------------------------|
+| Frontend | React (JavaScript), Vite, Tailwind CSS, React Router |
+| Backend  | Python, FastAPI, SQLAlchemy, Alembic                 |
+| Database | PostgreSQL (Docker on your computer, Neon online)    |
+| Tests    | pytest, Vitest, GitHub Actions                       |
+| Hosting  | Render and Neon, free plans                          |
+
+## Main technical decisions
+
+| Decision | Why |
+|---|---|
+| **The backend works out every price.** The frontend never sends one. | A buyer can change anything their browser sends. |
+| **Money is stored as whole paise** (₹800 = `80000`). | Decimals can round wrongly. Whole numbers can't. |
+| **Placing an order locks the deal's row.** | Two people can't both get the last item, even at the same moment. |
+| **Deals close when someone visits, not from a background job.** | The free server sleeps, so a timed job might never run. The lock makes sure each deal closes once. |
+| **People joined and items left are counted from the orders.** No total is saved. | A saved total can drift from the real orders. |
+| **Payment results are signed, and repeats change nothing.** | The browser carries the result, so it can't be trusted. It may also arrive twice. |
+| **A refund is saved first and sent second, once per payment.** | If sending fails, a later request tries again without paying twice. |
+| **Each deal keeps its own copy of the product's details.** | Editing a product must never change an old deal or order. |
+
+### How a deal closes
 
 There is no background job, because the free server sleeps when nobody visits. Instead, the first request after the timer ends closes the deal: opening the deal list, a deal, My Orders, checkout or a payment.
 
@@ -41,7 +112,17 @@ There is no background job, because the free server sleeps when nobody visits. I
 - **Late buyers:** unpaid orders expire when the deal closes. A payment that arrives after the timer ends is refunded in full.
 - **Failed refunds:** a refund is saved first and sent second. If sending fails, it stays pending and later requests try again. Each refund always uses the same key, so the provider can tell a retry from a new refund and doesn't pay twice.
 
-## The admin page
+### How the simulated payments work
+
+After checkout, a test payment page offers two buttons: **Pay successfully** and **Fail payment**. Behind them, the backend treats the pretend provider the way it would treat a real one:
+
+- The provider **signs** each result (HMAC-SHA256). The backend checks the signature and the amount before marking an order paid.
+- The same result sent twice counts **once**.
+- After a failed payment the buyer can try again. Every failed attempt is recorded, but it never changes a paid order.
+- If a payment arrives after the 15 minutes are up, it still counts if an item is left and the deal is open. Otherwise it's **refunded in full**. Refunds are simulated too.
+- The provider sits behind a small interface (`backend\app\providers\base.py`), so a real one could be added without changing the order code.
+
+### The admin page
 
 Admins get an **Admin** link in the header. It opens `/admin`, where they can:
 
@@ -54,52 +135,32 @@ The backend checks the role on every admin request: **401** if nobody is logged 
 - A deal ends in the future, at most a year away.
 - A larger group always pays less, and every group price is below the normal price.
 - A product has only one open deal.
+- Editing a product changes only its next deal. Each deal keeps its own copy of the name, category, image and normal price.
 - After the first order, a deal's prices, stock and end time can't be changed, even if that order was never paid. Closed deals are read-only.
 - Orders can be delivered only after the deal closes successfully, one step at a time.
 - Admins can't mark orders paid, edit amounts or delete orders: the API has no route for it.
 
-## Payments are simulated
+## Run it on your computer
 
-**No real money moves in this project, and it isn't connected to a bank, Razorpay or any other payment company.** Never enter card or UPI details: no page asks for them.
-
-After checkout, a test payment page offers two buttons: **Pay successfully** and **Fail payment**. Behind them, the backend treats the pretend provider the way it would treat a real one:
-
-- The provider **signs** each result (HMAC-SHA256). The backend checks the signature and the amount before marking an order paid.
-- The same result sent twice counts **once**.
-- After a failed payment the buyer can try again. Every failed attempt is recorded, but it never changes a paid order.
-- If a payment arrives after the 15 minutes are up, it still counts if an item is left and the deal is open. Otherwise it's **refunded in full**. Refunds are simulated too.
-- The provider sits behind a small interface (`backend\app\providers\base.py`), so a real one could be added without changing the order code.
-
-What this doesn't show: a real provider also sends results directly to the server (webhooks), charges fees, and takes days to refund.
-
-## Tech stack
-
-| Part      | Tools                                                          |
-|-----------|----------------------------------------------------------------|
-| Frontend  | React (JavaScript), Vite, Tailwind CSS, React Router            |
-| Backend   | Python, FastAPI, SQLAlchemy, Alembic, pytest                   |
-| Database  | PostgreSQL 17, run with Docker Compose                         |
-| Payments  | A **simulated** provider: no real money                        |
-
-## Set up on Windows
+### Set up (Windows)
 
 You only need to do this once.
 
-### Requirements
+#### Requirements
 
 - [Git](https://git-scm.com/)
 - [Python](https://www.python.org/) 3.12 or newer
 - [Node.js](https://nodejs.org/) 22 or newer
 - [Docker Desktop](https://www.docker.com/products/docker-desktop/), running
 
-### Steps
+#### Steps
 
 Run these in PowerShell.
 
 1. Get the code:
 
    ```powershell
-   git clone <repository-url> tolikart
+   git clone https://github.com/Tanmay1412/Tolikart.git tolikart
    cd tolikart
    ```
 
@@ -148,7 +209,7 @@ If PowerShell says that running scripts is disabled, allow scripts for your user
 Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
 ```
 
-## Start the app
+### Start the app
 
 From the project folder:
 
@@ -166,7 +227,7 @@ To stop everything, press **Ctrl+C** in both windows, then run:
 docker compose stop
 ```
 
-### Reset the sample deals
+#### Reset the sample deals
 
 You don't need this to keep deals open: when one ends, a new round starts by itself. To give all 8 open deals fresh end times on your own computer, run this while the database is running:
 
@@ -176,7 +237,7 @@ You don't need this to keep deals open: when one ends, a new round starts by its
 
 This also resets the open deals' starting numbers, stock and price levels. Orders are kept, so paid orders still count as people joined. A deal whose timer has already ended is closed instead of reopened. Closed deals and deals with any order are never changed.
 
-### Refresh the live deals
+#### Refresh the live deals
 
 The live site uses its own database on Neon. It doesn't need regular refreshes, because ended deals get a new round by themselves. Do this only to reset the open deals to their sample values:
 
@@ -191,7 +252,7 @@ The live site uses its own database on Neon. It doesn't need regular refreshes, 
 
 The last command matters: without it, that PowerShell window keeps using the live database. Docker isn't needed for this.
 
-### Make someone an admin
+#### Make someone an admin
 
 New accounts are never admins. Sign up on the website first, then run this with that account's email while the database is running:
 
@@ -211,7 +272,7 @@ cd ..
 Remove-Item Env:DATABASE_URL
 ```
 
-### Change the database tables
+#### Change the database tables
 
 The tables are updated by [Alembic](https://alembic.sqlalchemy.org/) migrations. They run every time the backend starts, on the live site too, and existing data is kept. If a migration fails, nothing is changed and the backend doesn't start.
 
@@ -224,7 +285,12 @@ alembic revision --autogenerate -m "what changed"
 cd ..
 ```
 
-## Run the tests
+## Tests
+
+GitHub Actions runs everything below on each push and pull request, with its own PostgreSQL database and no secrets. The badge at the top shows the latest result.
+
+- **Backend (181 tests):** prices at the exact group sizes (9, 10, 49 and 50), stock, refunds, payments, admin rules and migrations. Some send several requests at the same moment, to check the locks on a real PostgreSQL database.
+- **Frontend (58 tests):** the helper functions and the API calls.
 
 The backend tests need the database to be running. They use separate databases whose names end in `_test`, so they never touch your development data.
 
@@ -232,6 +298,7 @@ The backend tests need the database to be running. They use separate databases w
 cd backend
 .\venv\Scripts\Activate.ps1
 python -m pytest
+cd ..
 ```
 
 To test the frontend, check it for mistakes and make sure it builds:
@@ -241,12 +308,23 @@ cd frontend
 npm test
 npm run lint
 npm run build
+cd ..
 ```
+
+## Limits
+
+- **Payments and refunds are simulated.** No bank or payment company is connected, and no page asks for card or UPI details. A real provider would also send results straight to the server (webhooks), charge fees and take days to refund.
+- **The data is sample data.** The products and their placeholder pictures are made up, and each sample deal starts with a made-up number of people. Real paid orders are added on top.
+- **The first load is slow.** Render's free server sleeps when it isn't used and takes up to a minute to wake.
+- **A deal closes at the first visit after its timer ends**, so its refunds can go out later than the end time.
+- **No emails are sent.** Buyers see their result in My Orders. There's also no email check at sign-up and no password reset.
+- **The pages have no automated browser tests.** The frontend tests cover only the helper functions and the API calls.
 
 ## Project structure
 
 ```text
 tolikart/
+├── .github/workflows/      # Runs every test on GitHub
 ├── backend/
 │   ├── app/
 │   │   ├── main.py        # API endpoints (/api/health, /api/deals, /api/deals/{id})
@@ -282,19 +360,13 @@ tolikart/
 │   │   ├── App.jsx        # Page routes
 │   │   └── main.jsx       # Entry point
 │   └── vite.config.js
+├── docs/                  # Screenshots, the demo script and my learning log
 ├── docker-compose.yml     # The PostgreSQL database
 ├── start-dev.ps1          # Starts the database, backend and frontend
-└── reset-deals.ps1        # Gives the sample deals fresh timers
+├── reset-deals.ps1        # Gives the sample deals fresh timers
+└── render.yaml            # How Render builds and runs the live site
 ```
 
-## Screenshots
+## Demo
 
-_Coming soon._
-
-<!-- Add screenshots here, for example: ![Product list](docs/screenshots/product-list.png) -->
-
-## Live demo
-
-**https://tolikart.onrender.com**
-
-The first load may take about a minute: the app runs on Render's free plan, which puts the backend to sleep when nobody is using it.
+[docs/DEMO-SCRIPT.md](docs/DEMO-SCRIPT.md) is a 2-minute tour of the store.

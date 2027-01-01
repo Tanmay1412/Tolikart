@@ -13,7 +13,8 @@ permissions:
 jobs:
   backend:
     name: Backend tests
-    runs-on: ubuntu-latest
+    # Not ubuntu-latest: it no longer has the Python version that Render uses.
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     defaults:
       run:

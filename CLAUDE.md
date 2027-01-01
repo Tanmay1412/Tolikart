@@ -38,7 +38,7 @@ Target: finished by **15 January 2027**.
 - [x] 4. Count paid orders as people joined
 - [x] 5. Close a deal when it's requested after its timer ends; set the final price and refund each order exactly once (see Design decisions)
 - [x] 6. Simple admin page
-- [ ] **Now:** 7. Tests for prices, stock and refunds, GitHub Actions, README screenshots and demo
+- [x] 7. Tests for prices, stock and refunds, GitHub Actions, README screenshots and demo script (`docs/DEMO-SCRIPT.md`)
 
 ## Session start checklist
 When I say "hi" or start a new session, check these yourself first and tell me only what I need to do:
