@@ -25,10 +25,6 @@ export async function logOut() {
 export async function getMe() {
   const response = await fetch('/api/auth/me')
 
-  if (response.status === 401) {
-    return null
-  }
-
   if (!response.ok) {
     throw new Error(`Could not check login (status ${response.status})`)
   }

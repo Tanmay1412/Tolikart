@@ -19,7 +19,7 @@ function CategoriesPage() {
                 alt=""
                 width="800"
                 height="800"
-                className="aspect-4/3 w-full bg-mist object-cover"
+                className="aspect-square w-full bg-mist object-cover"
               />
               <span className="block p-3 text-lg font-semibold group-hover:underline">{name}</span>
             </Link>

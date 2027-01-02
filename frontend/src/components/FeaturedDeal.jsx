@@ -4,7 +4,7 @@ import { getNextLevel, getPercentSaved } from '../utils/dealInfo.js'
 import { formatPrice } from '../utils/formatPrice.js'
 import { productImage } from '../utils/productImage.js'
 import Countdown from './Countdown.jsx'
-import GroupProgress from './GroupProgress.jsx'
+import GroupBeads from './GroupBeads.jsx'
 
 // The large deal on the home page: the one closest to its next price drop.
 function FeaturedDeal({ deal }) {
@@ -14,7 +14,7 @@ function FeaturedDeal({ deal }) {
   return (
     <section
       aria-labelledby="featured-title"
-      className="grid overflow-hidden rounded-2xl bg-marigold-soft md:grid-cols-2"
+      className="grid overflow-hidden rounded-2xl bg-marigold-soft md:grid-cols-[minmax(0,26rem)_1fr]"
     >
       <img
         src={productImage(deal.image)}
@@ -22,7 +22,8 @@ function FeaturedDeal({ deal }) {
         width="800"
         height="800"
         fetchPriority="high"
-        className="aspect-4/3 size-full object-cover md:aspect-auto md:max-h-[30rem]"
+        // Photos are square, and so is this box, so the whole product shows.
+        className="aspect-square w-full"
       />
 
       <div className="flex flex-col justify-center gap-5 p-5 md:p-10">
@@ -35,12 +36,15 @@ function FeaturedDeal({ deal }) {
         </div>
 
         <p className="flex flex-wrap items-baseline gap-x-3">
-          <span className="text-2xl font-semibold">{formatPrice(deal.currentPrice)} now</span>
+          <span className="text-2xl font-semibold">{formatPrice(deal.joinPrice)} now</span>
           <s className="text-ink-soft">{formatPrice(deal.normalPrice)}</s>
           <span className="font-semibold text-saving">{getPercentSaved(deal)}% saved</span>
         </p>
 
-        <GroupProgress deal={deal} isLarge />
+        <div className="space-y-2.5">
+          <GroupBeads percent={(deal.peopleJoined / nextLevel.people) * 100} size="size-4" />
+          <p>Join now. If the price drops later, you get the difference back.</p>
+        </div>
 
         <div className="flex flex-wrap items-center justify-between gap-4">
           <Link to={`/deals/${deal.id}`} className={`text-lg ${mainButton}`}>

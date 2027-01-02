@@ -74,8 +74,9 @@ function CheckoutPage({ user }) {
   }
 
   // Levels go from largest to smallest group.
-  const largestGroup = deal.priceLevels[0].people
   const smallestGroup = deal.priceLevels[deal.priceLevels.length - 1].people
+  // Only the levels that would be cheaper than paying now.
+  const lowerLevels = deal.priceLevels.filter((level) => level.price < deal.joinPrice)
 
   return (
     <>
@@ -173,18 +174,22 @@ function CheckoutPage({ user }) {
           </div>
 
           <PriceBreakdown
-            itemPrice={deal.firstGroupPrice}
+            itemPrice={deal.joinPrice}
             shippingPrice={deal.shippingPrice}
             totalPrice={deal.totalPrice}
           />
 
           <div className="rounded-lg bg-mist p-4 text-sm">
-            <p className="font-semibold">You may get money back</p>
+            <p className="font-semibold">
+              {lowerLevels.length > 0 ? 'You may get money back' : 'This is the lowest price'}
+            </p>
             <p className="mt-1">
-              You pay the first group price now. If {largestGroup} or more people have joined when
-              the deal ends, the item price drops to {formatPrice(deal.lowestGroupPrice)} and we
-              refund the difference. If fewer than {smallestGroup} have joined, the deal is cancelled
-              and you get a full refund.
+              You pay today's group price, {formatPrice(deal.joinPrice)}.{' '}
+              {lowerLevels.length > 0
+                ? `If ${lowerLevels[0].people} or more people have joined when the deal ends, the item price drops to ${formatPrice(lowerLevels[0].price)} and we refund the difference.`
+                : "The group has already reached the largest size, so the price won't drop further."}
+              {deal.currentPrice === null &&
+                ` If fewer than ${smallestGroup} have joined, the deal is cancelled and you get a full refund.`}
             </p>
           </div>
         </section>

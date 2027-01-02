@@ -5,7 +5,7 @@ function PriceBreakdown({ itemPrice, shippingPrice, totalPrice, totalLabel = 'To
   return (
     <dl className="space-y-2 text-sm text-ink">
       <div className="flex justify-between">
-        <dt>Item (first group price)</dt>
+        <dt>Item (group price)</dt>
         <dd>{formatPrice(itemPrice)}</dd>
       </div>
       <div className="flex justify-between">

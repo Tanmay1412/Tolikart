@@ -5,7 +5,7 @@ from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, StringConstrai
 from pydantic.alias_generators import to_camel
 
 from app.models import Deal, Order, Product
-from app.pricing import SHIPPING_PRICE, first_group_price, group_price
+from app.pricing import SHIPPING_PRICE, group_price, join_price
 
 
 class ApiModel(BaseModel):
@@ -76,8 +76,8 @@ class DealOut(ApiModel):
     current_price: int | None  # paise
     stock_left: int
 
-    # What a buyer pays to join, in paise.
-    first_group_price: int
+    # What a buyer pays to join now, in paise. The site shows this price everywhere.
+    join_price: int
     shipping_price: int
     total_price: int
 
@@ -91,12 +91,12 @@ class OrderCounts(NamedTuple):
 
 def deal_to_out(deal: Deal, paid_orders: int, items_taken: int) -> DealOut:
     """Turns a Deal from the database into the shape we send as JSON."""
-    item_price = first_group_price(deal)
     people_joined = (
         deal.starting_people + paid_orders
         if deal.final_people is None
         else deal.final_people
     )
+    item_price = join_price(deal, people_joined)
     return DealOut(
         id=deal.id,
         # The deal's own copy, not the product's details today.
@@ -121,7 +121,7 @@ def deal_to_out(deal: Deal, paid_orders: int, items_taken: int) -> DealOut:
             else deal.final_price
         ),
         stock_left=max(deal.stock - items_taken, 0),
-        first_group_price=item_price,
+        join_price=item_price,
         shipping_price=SHIPPING_PRICE,
         total_price=item_price + SHIPPING_PRICE,
     )

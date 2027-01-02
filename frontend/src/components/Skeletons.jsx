@@ -41,8 +41,8 @@ export function SkeletonGrid() {
 export function SkeletonHome() {
   return (
     <Loading>
-      <div className="grid gap-5 md:grid-cols-2">
-        <div className={`aspect-4/3 ${shape}`} />
+      <div className="grid gap-5 md:grid-cols-[minmax(0,26rem)_1fr]">
+        <div className={`aspect-square ${shape}`} />
         <div className="space-y-5 py-2 md:py-8">
           <div className={`h-10 w-4/5 ${shape}`} />
           <div className={`h-6 w-1/2 ${shape}`} />

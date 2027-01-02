@@ -1,9 +1,11 @@
 import { useSearchParams } from 'react-router'
 import ArrangedDeals from '../components/ArrangedDeals.jsx'
 import CategoryStrip from '../components/CategoryStrip.jsx'
+import DealRow from '../components/DealRow.jsx'
 import LoadError from '../components/LoadError.jsx'
 import { SkeletonGrid } from '../components/Skeletons.jsx'
 import { useDeals } from '../hooks/useDeals.js'
+import { findEndingElsewhere } from '../utils/dealInfo.js'
 import { filterProducts } from '../utils/filterProducts.js'
 
 // The results for /search?q=lamp
@@ -36,6 +38,10 @@ function SearchPage() {
         </>
       ) : (
         <ArrangedDeals deals={results} />
+      )}
+
+      {results && (
+        <DealRow title="More deals ending soon" deals={findEndingElsewhere(deals, results, 4)} />
       )}
     </>
   )

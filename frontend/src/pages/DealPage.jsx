@@ -42,7 +42,7 @@ function DealPage() {
   }
 
   const { name, category, image, normalPrice, peopleJoined, priceLevels, endsAt } = deal
-  const { isOpen, stockLeft, firstGroupPrice, shippingPrice, result, currentPrice } = deal
+  const { isOpen, stockLeft, joinPrice, shippingPrice, result, currentPrice } = deal
   // Older closed deals can have a category that no longer has a page.
   const categoryPage = CATEGORIES.find((one) => one.name === category)
 
@@ -91,19 +91,18 @@ function DealPage() {
             </p>
             {result === 'cancelled' ? (
               <p className="text-lg font-semibold">Deal cancelled</p>
-            ) : currentPrice === null ? (
-              <p className="text-lg font-semibold">
-                {peopleNeeded} more {peopleNeeded === 1 ? 'person' : 'people'} needed to unlock the
-                group price
-              </p>
             ) : (
               <>
                 <p className="flex flex-wrap items-baseline gap-x-3">
-                  <span className="text-3xl font-semibold">{formatPrice(currentPrice)}</span>
+                  <span className="text-3xl font-semibold">{formatPrice(joinPrice)}</span>
                   <span className="font-semibold text-saving">{getPercentSaved(deal)}% saved</span>
                 </p>
                 <p className="text-sm text-ink-soft">
-                  {result ? 'Final price' : 'Current group price'}
+                  {result
+                    ? 'Final price'
+                    : currentPrice === null
+                      ? `Group price, if ${peopleNeeded} more ${peopleNeeded === 1 ? 'person joins' : 'people join'}`
+                      : 'Current group price'}
                 </p>
               </>
             )}
@@ -127,7 +126,7 @@ function DealPage() {
                 to={`/deals/${id}/checkout`}
                 className={`w-full text-lg ${mainButton}`}
               >
-                Join deal for {formatPrice(firstGroupPrice)}
+                Join deal for {formatPrice(joinPrice)}
               </Link>
             ) : (
               <button

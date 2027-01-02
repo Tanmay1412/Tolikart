@@ -1,6 +1,6 @@
 import { Link } from 'react-router'
 import { useNow } from '../hooks/useNow.js'
-import { getPercentSaved, getShownPrice } from '../utils/dealInfo.js'
+import { getPercentSaved } from '../utils/dealInfo.js'
 import { formatPrice } from '../utils/formatPrice.js'
 import { productImage } from '../utils/productImage.js'
 import { timeLeftText } from '../utils/timeLeftText.js'
@@ -42,7 +42,7 @@ function ProductCard({ deal }) {
         <h3 className="line-clamp-2 text-base font-semibold group-hover:underline">{deal.name}</h3>
 
         <p className="mt-1 flex flex-wrap items-baseline gap-x-2">
-          <span className="text-xl font-semibold">{formatPrice(getShownPrice(deal))}</span>
+          <span className="text-xl font-semibold">{formatPrice(deal.joinPrice)}</span>
           <s className="text-sm text-ink-soft">{formatPrice(deal.normalPrice)}</s>
           <span className="text-sm font-semibold text-saving">{getPercentSaved(deal)}% saved</span>
         </p>

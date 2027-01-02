@@ -7,19 +7,79 @@ from sqlalchemy.exc import IntegrityError
 
 from app.main import app
 from app.models import Order
-from tests.helpers import DELIVERY, let_hold_run_out, log_in_as, order, stock_left
+from tests.helpers import (
+    DELIVERY,
+    confirm,
+    let_hold_run_out,
+    log_in_as,
+    order,
+    order_and_start,
+    simulate,
+    stock_left,
+)
 
-def test_order_uses_the_first_group_price_plus_shipping(client, deal):
+
+def test_order_uses_the_current_group_price_plus_shipping(client, deal):
     log_in_as(client, "asha")
     response = order(client)
 
     assert response.status_code == 201
     body = response.json()
-    assert body["itemPrice"] == 80000  # not 60000, the 50-person price
+    assert body["itemPrice"] == 80000  # 12 people joined
     assert body["shippingPrice"] == 4900
     assert body["totalPrice"] == 84900
     assert body["status"] == "pending"
     assert {key: body[key] for key in DELIVERY} == DELIVERY
+
+
+@pytest.mark.parametrize(
+    ("people", "price"),
+    [(0, 80000), (9, 80000), (10, 80000), (49, 80000), (50, 60000), (120, 60000)],
+)
+def test_order_charges_the_price_on_the_site(client, db, deal, people, price):
+    deal.starting_people = people
+    db.commit()
+    shown = client.get("/api/deals/1").json()
+    log_in_as(client, "asha")
+    body = order(client).json()
+
+    assert body["itemPrice"] == shown["joinPrice"] == price
+    assert body["totalPrice"] == shown["totalPrice"] == price + 4900
+
+
+def test_only_paid_orders_lower_the_price(client, db, deal):
+    deal.starting_people = 49
+    db.commit()
+    reference = order_and_start(client, "asha")  # she hasn't paid yet
+    asha = client.cookies["tolikart_session"]
+
+    log_in_as(client, "ravi")
+    assert order(client).json()["itemPrice"] == 80000
+
+    client.cookies.clear()
+    client.cookies.set("tolikart_session", asha)
+    assert confirm(client, simulate(client, reference)).json()["status"] == "paid"
+
+    log_in_as(client, "meera")
+    assert order(client).json()["itemPrice"] == 60000
+    # An order keeps the price it was made with.
+    assert set(db.scalars(select(Order.item_price).order_by(Order.id))) == {80000, 60000}
+    assert db.scalar(select(Order.item_price).where(Order.id == 2)) == 80000
+
+
+def test_price_is_read_after_waiting_for_the_lock(run_together, deal, db):
+    """The 50th person joins while this buyer's order is waiting."""
+    deal.starting_people = 49
+    db.commit()
+    asha = TestClient(app)
+    log_in_as(asha, "asha")
+
+    def fiftieth_person(session):
+        session.get(type(deal), 1).starting_people = 50
+
+    [response] = run_together([lambda: order(asha)], while_locked=fiftieth_person)
+
+    assert response.json()["itemPrice"] == 60000
 
 
 def test_prices_sent_by_the_browser_are_ignored(client, deal):

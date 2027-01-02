@@ -48,7 +48,7 @@ describe('getMe', () => {
   })
 
   it('returns null when nobody is logged in', async () => {
-    mockFetch(401, { detail: 'Please log in' })
+    mockFetch(200, null)
     expect(await getMe()).toBeNull()
   })
 })

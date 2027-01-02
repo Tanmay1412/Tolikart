@@ -3,18 +3,10 @@ import { arrangeDeals, PRICE_RANGES, readChoice, SORTS } from './arrangeDeals.js
 
 // Only the fields that sorting and filtering look at. Prices are in paise.
 const deals = [
-  { id: 1, normalPrice: 100000, currentPrice: 50000, endsAt: 3, peopleJoined: 20 },
-  { id: 2, normalPrice: 60000, currentPrice: 49900, endsAt: 1, peopleJoined: 90 },
-  { id: 3, normalPrice: 300000, currentPrice: 200000, endsAt: 2, peopleJoined: 50 },
-  // Below its first level, so the first group price counts.
-  {
-    id: 4,
-    normalPrice: 200000,
-    currentPrice: null,
-    firstGroupPrice: 100000,
-    endsAt: 4,
-    peopleJoined: 5,
-  },
+  { id: 1, normalPrice: 100000, joinPrice: 50000, endsAt: 3, peopleJoined: 20 },
+  { id: 2, normalPrice: 60000, joinPrice: 49900, endsAt: 1, peopleJoined: 90 },
+  { id: 3, normalPrice: 300000, joinPrice: 200000, endsAt: 2, peopleJoined: 50 },
+  { id: 4, normalPrice: 200000, joinPrice: 100000, endsAt: 4, peopleJoined: 5 },
 ]
 
 const ids = (list) => list.map((deal) => deal.id)

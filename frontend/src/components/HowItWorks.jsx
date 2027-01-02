@@ -1,7 +1,7 @@
 const STEPS = [
   {
     title: 'Join',
-    text: 'Pay the first group price to take your place in a deal. One item per person.',
+    text: 'Pay the group price you see today. One item per person.',
   },
   {
     title: 'Share',
@@ -9,7 +9,7 @@ const STEPS = [
   },
   {
     title: 'Everyone pays the lower price',
-    text: 'If the group is big enough when the timer ends, you get the difference back. If too few people join, you get a full refund.',
+    text: 'If the price drops before the timer ends, you get the difference back. If too few people join, you get a full refund.',
   },
 ]
 

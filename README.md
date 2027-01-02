@@ -2,7 +2,7 @@
 
 [![Tests](https://github.com/Tanmay1412/Tolikart/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/Tanmay1412/Tolikart/actions/workflows/tests.yml)
 
-Tolikart is a group-buying store: the more people who join a deal before its timer ends, the less everyone pays. Buyers pay when they join. If the group reaches a lower price, each of them gets the difference back.
+Tolikart is a group-buying store: the more people who join a deal before its timer ends, the less everyone pays. Buyers pay the group price shown when they join. If it drops later, they get the difference back.
 
 **Live site: https://tolikart.onrender.com** (the first load can take about a minute, because the free server sleeps when nobody is using it)
 
@@ -39,16 +39,16 @@ All names and addresses are made up.
 
 ## How group pricing works
 
-Example deal: the first group price is ₹800, and it drops to ₹600 at 50 buyers.
+Example deal: the first group price is ₹800, and it drops to ₹600 when 50 people have joined.
 
-1. A buyer pays the **first group price** (₹800) plus a fixed ₹49 for shipping when they join.
+1. A buyer pays the **current group price shown on the site**, plus a fixed ₹49 for shipping. That is ₹800 until 50 people have joined, including while the group is still smaller than 10, and ₹600 after that. The backend works it out when the order is created.
 2. When the timer ends, the **people joined** number on the site decides the result:
 
    | People joined | Outcome                                                      |
    |---------------|--------------------------------------------------------------|
    | fewer than 10 | The deal is cancelled and everyone gets a full refund, including shipping |
    | 10–49        | The final price stays ₹800, no refund                         |
-   | 50 or more   | The final price drops to ₹600, and each buyer gets ₹200 back  |
+   | 50 or more   | The final price drops to ₹600. Buyers who paid ₹800 get ₹200 back, and those who paid ₹600 already have the final price |
 
 3. The product then gets a **new round**: a new deal that lasts 3 to 14 days. The old deal's page keeps showing its final result.
 
@@ -289,8 +289,8 @@ cd ..
 
 GitHub Actions runs everything below on each push and pull request, with its own PostgreSQL database and no secrets. The badge at the top shows the latest result.
 
-- **Backend (181 tests):** prices at the exact group sizes (9, 10, 49 and 50), stock, refunds, payments, admin rules and migrations. Some send several requests at the same moment, to check the locks on a real PostgreSQL database.
-- **Frontend (58 tests):** the helper functions and the API calls.
+- **Backend (196 tests):** prices at the exact group sizes (9, 10, 49 and 50), stock, refunds, payments, admin rules and migrations. Some send several requests at the same moment, to check the locks on a real PostgreSQL database.
+- **Frontend (85 tests):** the helper functions and the API calls.
 
 The backend tests need the database to be running. They use separate databases whose names end in `_test`, so they never touch your development data.
 

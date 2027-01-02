@@ -11,7 +11,7 @@ from app.auth import CurrentUser
 from app.closing import settle_deals
 from app.database import get_db
 from app.models import Deal, Order, Payment
-from app.pricing import SHIPPING_PRICE, first_group_price
+from app.pricing import SHIPPING_PRICE, join_price
 from app.providers import Provider
 from app.schemas import OrderCounts, OrderIn, OrderOut, order_to_out
 
@@ -98,11 +98,14 @@ def place_order(
     if len(buyers) >= deal.stock:
         raise HTTPException(status_code=409, detail="This deal is sold out")
 
+    # Counted while holding the lock, so nobody can join in between.
+    counts = count_orders(db, deal.id).get(deal.id, OrderCounts())
+
     order = Order(
         user_id=user.id,
         deal=deal,
         status="pending",
-        item_price=first_group_price(deal),
+        item_price=join_price(deal, deal.starting_people + counts.paid),
         shipping_price=SHIPPING_PRICE,
         name=data.name,
         phone=data.phone,

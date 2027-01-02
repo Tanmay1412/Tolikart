@@ -1,10 +1,12 @@
 import { useParams } from 'react-router'
 import ArrangedDeals from '../components/ArrangedDeals.jsx'
+import DealRow from '../components/DealRow.jsx'
 import LoadError from '../components/LoadError.jsx'
 import NotFound from '../components/NotFound.jsx'
 import { SkeletonGrid } from '../components/Skeletons.jsx'
 import { useDeals } from '../hooks/useDeals.js'
 import { CATEGORIES } from '../utils/categories.js'
+import { findEndingElsewhere } from '../utils/dealInfo.js'
 
 function CategoryPage() {
   // For /category/home-and-kitchen, useParams() returns { name: 'home-and-kitchen' }.
@@ -16,6 +18,8 @@ function CategoryPage() {
     return <NotFound title="Category not found" text="We don't have a category with this name." />
   }
 
+  const results = deals && deals.filter((deal) => deal.category === category.name)
+
   return (
     <>
       <title>{`${category.name} deals | Tolikart`}</title>
@@ -23,12 +27,15 @@ function CategoryPage() {
 
       {error ? (
         <LoadError error={error} onTryAgain={tryAgain} />
-      ) : deals === null ? (
+      ) : results === null ? (
         <div className="mt-6">
           <SkeletonGrid />
         </div>
       ) : (
-        <ArrangedDeals deals={deals.filter((deal) => deal.category === category.name)} />
+        <>
+          <ArrangedDeals deals={results} />
+          <DealRow title="More deals ending soon" deals={findEndingElsewhere(deals, results, 4)} />
+        </>
       )}
     </>
   )

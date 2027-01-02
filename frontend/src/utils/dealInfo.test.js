@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import {
+  findEndingElsewhere,
   findEndingSoon,
   findFeaturedDeal,
   getNextLevel,
   getPercentSaved,
-  getShownPrice,
 } from './dealInfo.js'
 
 // The example deal from CLAUDE.md. Prices are in paise.
@@ -18,7 +18,7 @@ function makeDeal(changes) {
     id: 1,
     normalPrice: 100000,
     currentPrice: 80000,
-    firstGroupPrice: 80000,
+    joinPrice: 80000,
     peopleJoined: 34,
     priceLevels,
     isOpen: true,
@@ -28,25 +28,15 @@ function makeDeal(changes) {
   }
 }
 
-describe('getShownPrice', () => {
-  it('is the current group price', () => {
-    expect(getShownPrice(makeDeal({ currentPrice: 60000 }))).toBe(60000)
-  })
-
-  it('is the first group price while the group is too small', () => {
-    expect(getShownPrice(makeDeal({ currentPrice: null }))).toBe(80000)
-  })
-})
-
 describe('getPercentSaved', () => {
   it('compares with the normal price', () => {
-    expect(getPercentSaved(makeDeal({ currentPrice: 60000 }))).toBe(40)
+    expect(getPercentSaved(makeDeal({ joinPrice: 60000 }))).toBe(40)
   })
 
   it('rounds down', () => {
     // 20000 of 99900 is 20.02%, and 39800 of 99900 is 39.84%.
-    expect(getPercentSaved(makeDeal({ normalPrice: 99900, currentPrice: 79900 }))).toBe(20)
-    expect(getPercentSaved(makeDeal({ normalPrice: 99900, currentPrice: 60100 }))).toBe(39)
+    expect(getPercentSaved(makeDeal({ normalPrice: 99900, joinPrice: 79900 }))).toBe(20)
+    expect(getPercentSaved(makeDeal({ normalPrice: 99900, joinPrice: 60100 }))).toBe(39)
   })
 })
 
@@ -96,5 +86,26 @@ describe('findEndingSoon', () => {
       makeDeal({ id: 4, endsAt: 2000 }),
     ]
     expect(findEndingSoon(deals, 2).map((deal) => deal.id)).toEqual([2, 4])
+  })
+})
+
+describe('findEndingElsewhere', () => {
+  const deals = [
+    makeDeal({ id: 1, category: 'Beauty', endsAt: 1000 }),
+    makeDeal({ id: 2, category: 'Sports', endsAt: 3000 }),
+    makeDeal({ id: 3, category: 'Fashion', endsAt: 2000 }),
+  ]
+
+  it('leaves out every category that is already on the page', () => {
+    const ids = findEndingElsewhere(deals, [deals[0]], 4).map((deal) => deal.id)
+    expect(ids).toEqual([3, 2])
+  })
+
+  it('looks everywhere when the page has no deals', () => {
+    expect(findEndingElsewhere(deals, [], 2).map((deal) => deal.id)).toEqual([1, 3])
+  })
+
+  it('is empty when every category is already on the page', () => {
+    expect(findEndingElsewhere(deals, deals, 4)).toEqual([])
   })
 })

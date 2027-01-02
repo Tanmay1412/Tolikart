@@ -1,16 +1,10 @@
-import { getPercentSaved, getShownPrice } from './dealInfo.js'
+import { getPercentSaved } from './dealInfo.js'
 
 // The choices in the sorting menu. The key is what appears in the address.
 export const SORTS = {
   ending: { label: 'Ending soon', compare: (a, b) => a.endsAt - b.endsAt },
-  'price-low': {
-    label: 'Price: low to high',
-    compare: (a, b) => getShownPrice(a) - getShownPrice(b),
-  },
-  'price-high': {
-    label: 'Price: high to low',
-    compare: (a, b) => getShownPrice(b) - getShownPrice(a),
-  },
+  'price-low': { label: 'Price: low to high', compare: (a, b) => a.joinPrice - b.joinPrice },
+  'price-high': { label: 'Price: high to low', compare: (a, b) => b.joinPrice - a.joinPrice },
   saving: {
     label: 'Biggest saving',
     compare: (a, b) => getPercentSaved(b) - getPercentSaved(a),
@@ -37,6 +31,6 @@ export function arrangeDeals(deals, sort, price) {
   const { min, max } = PRICE_RANGES[price]
 
   return deals
-    .filter((deal) => getShownPrice(deal) >= min && getShownPrice(deal) < max)
+    .filter((deal) => deal.joinPrice >= min && deal.joinPrice < max)
     .toSorted(SORTS[sort].compare)
 }

@@ -29,18 +29,25 @@ DbSession = Annotated[Session, Depends(get_db)]
 SessionToken = Annotated[str | None, Cookie(alias=COOKIE_NAME)]
 
 
-def get_current_user(db: DbSession, token: SessionToken = None) -> User:
-    """Returns the logged-in user, or answers 401."""
-    user = None
-    if token:
-        user = db.scalar(
-            select(User)
-            .join(LoginSession)
-            .where(
-                LoginSession.token_hash == hash_token(token),
-                LoginSession.expires_at > datetime.now(timezone.utc),
-            )
+def get_visitor(db: DbSession, token: SessionToken = None) -> User | None:
+    """Returns the logged-in user, or None if nobody is logged in."""
+    if not token:
+        return None
+    return db.scalar(
+        select(User)
+        .join(LoginSession)
+        .where(
+            LoginSession.token_hash == hash_token(token),
+            LoginSession.expires_at > datetime.now(timezone.utc),
         )
+    )
+
+
+Visitor = Annotated[User | None, Depends(get_visitor)]
+
+
+def get_current_user(user: Visitor) -> User:
+    """Returns the logged-in user, or answers 401."""
     if user is None:
         raise HTTPException(status_code=401, detail="Please log in")
     return user
@@ -132,6 +139,9 @@ def logout(db: DbSession, response: Response, token: SessionToken = None) -> Non
 
 
 @router.get("/me")
-def me(user: CurrentUser) -> UserOut:
-    """Returns the logged-in user."""
-    return UserOut.model_validate(user)
+def me(user: Visitor) -> UserOut | None:
+    """Returns the logged-in user, or null.
+
+    Every page asks this. Being logged out is normal, so it isn't an error.
+    """
+    return None if user is None else UserOut.model_validate(user)

@@ -1,14 +1,8 @@
 // Small answers about a deal, for showing it. Every price comes from the backend.
 
-// The price on a card. Before the first level is reached there is no group price
-// yet, so show the one the group is working towards.
-export function getShownPrice(deal) {
-  return deal.currentPrice ?? deal.firstGroupPrice
-}
-
 // 249900 normally, 149900 now -> 40. Rounded down, so it never promises too much.
 export function getPercentSaved(deal) {
-  return Math.floor(((deal.normalPrice - getShownPrice(deal)) / deal.normalPrice) * 100)
+  return Math.floor(((deal.normalPrice - deal.joinPrice) / deal.normalPrice) * 100)
 }
 
 // The next level the group can reach, or undefined at the lowest price.
@@ -34,6 +28,15 @@ export function findFeaturedDeal(deals) {
         canJoin(deal) && deal.currentPrice !== null && getNextLevel(deal),
     )
     .toSorted((a, b) => peopleNeeded(a) - peopleNeeded(b) || a.endsAt - b.endsAt)[0]
+}
+
+// Deals ending soon from categories that aren't among the shown deals.
+export function findEndingElsewhere(deals, shownDeals, count) {
+  const shownCategories = new Set(shownDeals.map((deal) => deal.category))
+  return findEndingSoon(
+    deals.filter((deal) => !shownCategories.has(deal.category)),
+    count,
+  )
 }
 
 // The deals with the least time left, soonest first.

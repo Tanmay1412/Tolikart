@@ -78,6 +78,7 @@ function DealForm({ deal, products, onSaved, onCancel }) {
         <label className="block text-sm font-medium text-ink">
           Product
           <select
+            name="product"
             value={productId}
             onChange={(event) => setProductId(Number(event.target.value))}
             className={inputClass}
@@ -128,6 +129,7 @@ function DealForm({ deal, products, onSaved, onCancel }) {
               <label className="min-w-0 flex-1 text-sm text-ink-soft">
                 People
                 <input
+                  name="levelPeople"
                   type="number"
                   required
                   min={1}
@@ -140,6 +142,7 @@ function DealForm({ deal, products, onSaved, onCancel }) {
               <label className="min-w-0 flex-1 text-sm text-ink-soft">
                 Price (₹)
                 <input
+                  name="levelPrice"
                   required
                   inputMode="decimal"
                   value={level.price}

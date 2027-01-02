@@ -87,11 +87,29 @@ def test_every_paid_order_is_refunded(client, deal, db, provider):
 def test_the_best_of_several_levels_counts(client, deal, db):
     deal.price_levels.append(PriceLevel(people=100, price=50000))
     set_people(db, deal, 100)
-    buy(client, "asha")
+    buy(client, "asha")  # as the 100th person, so at the 50-person price
     end_deal(db, deal)
 
     assert client.get("/api/deals/1").json()["finalPrice"] == 50000
-    assert my_orders(client)[0]["refund"]["amount"] == 30000
+    assert my_orders(client)[0]["totalPrice"] == 64900
+    assert my_orders(client)[0]["refund"]["amount"] == 10000
+
+
+def test_each_buyer_gets_back_only_what_they_overpaid(client, deal, db, provider):
+    set_people(db, deal, 51, paid_orders=2)
+    buy(client, "asha")  # the 50th person pays ₹800
+    buy(client, "ravi")  # the 51st already pays ₹600
+    ravis_order = my_orders(client)[0]
+    end_deal(db, deal)
+    client.get("/api/deals")
+
+    paid = db.execute(select(Order.item_price, Order.status).order_by(Order.id)).all()
+    assert [tuple(row) for row in paid] == [(80000, "paid"), (60000, "paid")]
+    assert [amount for _, amount, _ in provider.refunds] == [20000]
+    mine = my_orders(client)[0]
+    assert (ravis_order["totalPrice"], mine["totalPrice"]) == (64900, 64900)
+    assert (mine["dealResult"], mine["finalPrice"]) == ("lower_price", 60000)
+    assert mine["refund"] is None
 
 
 def test_the_result_never_changes(client, deal, db, provider):
@@ -253,9 +271,9 @@ def test_payment_arriving_during_closing_is_refunded_once(
     assert [r.status_code for r in responses] == [200, 200]
     mine = my_orders(buyer)[0]
     assert mine["status"] == "refunded"
-    assert mine["refund"]["amount"] == 84900
+    assert mine["refund"]["amount"] == 64900  # all they paid, at the 50-person price
     assert count(db, Deal) == 2
-    assert [amount for _, amount, _ in provider.refunds] == [84900]
+    assert [amount for _, amount, _ in provider.refunds] == [64900]
 
 
 def test_payment_saved_just_before_closing_counts(run_together, deal, db, provider):

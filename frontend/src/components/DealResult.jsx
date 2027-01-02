@@ -31,7 +31,7 @@ function DealResult({ deal }) {
       <p className="mt-1">
         {people} joined.{' '}
         {result === 'lower_price'
-          ? 'The group reached a lower price, so everyone who paid gets the difference back.'
+          ? 'The group reached a lower price, so everyone who paid more gets the difference back.'
           : 'The price stayed at the first group price, so there is nothing to refund.'}
       </p>
     </div>

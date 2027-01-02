@@ -44,8 +44,11 @@ export function getOrderResult({ status, dealResult, finalPrice, refund, deliver
     }
   }
 
+  // Someone who joined at the final price has nothing to get back.
+  const text = refund ? DEAL_TEXT[dealResult] : DEAL_TEXT.first_price
+
   return {
-    text: DEAL_TEXT[dealResult],
+    text,
     finalPrice: formatPrice(finalPrice),
     refund: describeRefund(refund),
     delivery: deliveryLabel(deliveryStatus),

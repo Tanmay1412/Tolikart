@@ -6,13 +6,13 @@
 Tolikart is a group-buying store. Each deal has a **timer**, **limited stock** and **price levels**.
 
 ### Deal rules
-- A buyer pays the **first group price** when they join (example: ₹800).
+- A buyer pays the **current group price shown on the site** when the order is created, calculated on the backend. Below the first level (fewer than 10 people) that is the **first group price** (example: ₹800).
 - When the timer ends, use the **people joined number shown on the site** (sample starting number + paid orders):
   | People joined | Outcome |
   |---|---|
   | fewer than 10 | Cancel the deal and refund everyone in full, including shipping |
   | 10–49 | Final price stays ₹800, no refund |
-  | 50 or more | Final price drops to ₹600; refund the ₹200 difference to each buyer |
+  | 50 or more | Final price drops to ₹600; refund each buyer the difference between what they paid and ₹600 (₹200 or nothing) |
 - When a deal closes, its product gets a **new round**: a new deal lasting 3 to 14 days. Closed deals and their orders never change.
 - One person can join a deal **once**, for **one item**.
 - **Only paid orders count** toward the group size (pending or failed payments do not).
@@ -72,11 +72,12 @@ When I say "bye" or "done for today":
 - **Every admin route lives in `backend/app/admin.py`**, whose router checks the role before each request (401 or 403). A test reads the route list from the app, so new routes are tested too.
 - **A deal with any order is frozen** (prices, stock, end time), for admins and for the seed script. Locks are always taken deal first, then product.
 - **A deal keeps its own copy of the product** (`copy_product` in `backend/app/models.py`): name, category, image and normal price, copied when the deal is created. Show the deal's copy, never the product's. Because the next round reuses the price levels, a product's normal price must also stay above its open deal's levels.
-- **The backend sends `currentPrice`** (`deal_to_out` in `backend/app/schemas.py`). The frontend shows it and works out only the percent saved.
+- **One price everywhere: `joinPrice`** (`join_price` in `backend/app/pricing.py`). The card, deal page and checkout all show it, and `place_order` charges it, worked out again while holding the deal's lock. `currentPrice` is null until the first level is reached. The frontend works out only the percent saved.
+- **`GET /api/auth/me` answers `null` when nobody is logged in**, not 401, so a normal visit leaves no error in the browser console. Every other private route still answers 401.
 - **The six categories are listed in `frontend/src/utils/categories.js`**, which every menu, page and the admin form use. Their names must match `deals.category` exactly.
 - **Links to unbuilt pages are hidden** by `frontend/src/utils/readyPages.js` (cart, profile, sell). Change `false` to `true` when the page's route is added.
 - **The look**: colours and fonts are in `frontend/src/index.css`, buttons in `frontend/src/utils/buttons.js`. White background, ink text, marigold main buttons, green only for savings. No gradients, fake reviews or fake ratings.
-- **Photos** are square WebP files in `frontend/public/images`, free to use, without brand logos, and credited in `docs/CREDITS.md`.
+- **Photos** are square WebP files in `frontend/public/images`, free to use, and credited in `docs/CREDITS.md`. Each shows the whole product, cut out on a plain `#f5f3f6` background, with no logos or brand text. Check that the source page names a real author and licence before using a photo.
 - **Delivery** (`orders.delivery_status`): packed, shipped, delivered, one step at a time, only for paid orders of a deal that closed successfully.
 - **Table changes need an Alembic migration** in `backend/migrations/versions`. Migrations run when the backend starts, on the live site too, and must never delete data.
 
