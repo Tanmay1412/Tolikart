@@ -3,7 +3,7 @@ import { createDeal, editDeal } from '../../api/admin.js'
 import { paiseToRupees, rupeesToPaise, toDateTimeField } from '../../utils/adminForms.js'
 import { formatPrice } from '../../utils/formatPrice.js'
 import { inputClass } from '../../utils/inputClass.js'
-import { mainButton, plainButton } from './buttons.js'
+import { mainButton, plainButton, textLink } from '../../utils/buttons.js'
 
 const MOST_LEVELS = 10
 
@@ -70,12 +70,12 @@ function DealForm({ deal, products, onSaved, onCancel }) {
   return (
     <form
       onSubmit={handleSubmit}
-      className="space-y-4 rounded-xl border border-gray-200 bg-white p-4 sm:p-6"
+      className="space-y-4 rounded-xl border border-line bg-white p-4 sm:p-6"
     >
-      <h3 className="font-semibold text-gray-900">{deal ? 'Edit this deal' : 'New deal'}</h3>
+      <h2 className="font-semibold text-ink">{deal ? 'Edit this deal' : 'New deal'}</h2>
 
       {!deal && (
-        <label className="block text-sm font-medium text-gray-700">
+        <label className="block text-sm font-medium text-ink">
           Product
           <select
             value={productId}
@@ -92,7 +92,7 @@ function DealForm({ deal, products, onSaved, onCancel }) {
       )}
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <label className="block text-sm font-medium text-gray-700">
+        <label className="block text-sm font-medium text-ink">
           Stock (items in total)
           <input
             name="stock"
@@ -104,7 +104,7 @@ function DealForm({ deal, products, onSaved, onCancel }) {
             className={inputClass}
           />
         </label>
-        <label className="block text-sm font-medium text-gray-700">
+        <label className="block text-sm font-medium text-ink">
           Ends at (your local time)
           <input
             name="endsAt"
@@ -117,7 +117,7 @@ function DealForm({ deal, products, onSaved, onCancel }) {
       </div>
 
       <fieldset>
-        <legend className="text-sm font-medium text-gray-700">
+        <legend className="text-sm font-medium text-ink">
           Price levels. A larger group must pay less, and every price must be below the normal price
           of {formatPrice(normalPrice)}.
         </legend>
@@ -125,7 +125,7 @@ function DealForm({ deal, products, onSaved, onCancel }) {
         <div className="mt-2 space-y-3">
           {levels.map((level) => (
             <div key={level.key} className="flex items-end gap-2 sm:gap-3">
-              <label className="min-w-0 flex-1 text-sm text-gray-600">
+              <label className="min-w-0 flex-1 text-sm text-ink-soft">
                 People
                 <input
                   type="number"
@@ -137,7 +137,7 @@ function DealForm({ deal, products, onSaved, onCancel }) {
                   className={inputClass}
                 />
               </label>
-              <label className="min-w-0 flex-1 text-sm text-gray-600">
+              <label className="min-w-0 flex-1 text-sm text-ink-soft">
                 Price (₹)
                 <input
                   required
@@ -164,7 +164,7 @@ function DealForm({ deal, products, onSaved, onCancel }) {
           <button
             type="button"
             onClick={addLevel}
-            className="mt-3 cursor-pointer text-sm font-medium text-emerald-600 hover:underline"
+            className={`mt-3 cursor-pointer text-sm ${textLink}`}
           >
             + Add a level
           </button>

@@ -1,3 +1,4 @@
+
 # CLAUDE.md
 
 ## Project: Tolikart
@@ -40,6 +41,10 @@ Target: finished by **15 January 2027**.
 - [x] 6. Simple admin page
 - [x] 7. Tests for prices, stock and refunds, GitHub Actions, README screenshots and demo script (`docs/DEMO-SCRIPT.md`)
 
+### Marketplace (branch `marketplace-ui`, not merged until I approve)
+- [x] 1. Navbar, home, category and search pages, 24 products with photos
+- [ ] 2. Cart, Profile and Seller pages
+
 ## Session start checklist
 When I say "hi" or start a new session, check these yourself first and tell me only what I need to do:
 1. Docker Desktop running? If not, tell me to open it and wait for "Engine running".
@@ -67,6 +72,11 @@ When I say "bye" or "done for today":
 - **Every admin route lives in `backend/app/admin.py`**, whose router checks the role before each request (401 or 403). A test reads the route list from the app, so new routes are tested too.
 - **A deal with any order is frozen** (prices, stock, end time), for admins and for the seed script. Locks are always taken deal first, then product.
 - **A deal keeps its own copy of the product** (`copy_product` in `backend/app/models.py`): name, category, image and normal price, copied when the deal is created. Show the deal's copy, never the product's. Because the next round reuses the price levels, a product's normal price must also stay above its open deal's levels.
+- **The backend sends `currentPrice`** (`deal_to_out` in `backend/app/schemas.py`). The frontend shows it and works out only the percent saved.
+- **The six categories are listed in `frontend/src/utils/categories.js`**, which every menu, page and the admin form use. Their names must match `deals.category` exactly.
+- **Links to unbuilt pages are hidden** by `frontend/src/utils/readyPages.js` (cart, profile, sell). Change `false` to `true` when the page's route is added.
+- **The look**: colours and fonts are in `frontend/src/index.css`, buttons in `frontend/src/utils/buttons.js`. White background, ink text, marigold main buttons, green only for savings. No gradients, fake reviews or fake ratings.
+- **Photos** are square WebP files in `frontend/public/images`, free to use, without brand logos, and credited in `docs/CREDITS.md`.
 - **Delivery** (`orders.delivery_status`): packed, shipped, delivered, one step at a time, only for paid orders of a deal that closed successfully.
 - **Table changes need an Alembic migration** in `backend/migrations/versions`. Migrations run when the backend starts, on the live site too, and must never delete data.
 

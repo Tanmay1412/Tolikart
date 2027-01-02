@@ -3,24 +3,27 @@ import { Link, Navigate } from 'react-router'
 import { getMyOrders } from '../api/orders.js'
 import OrderStatus from '../components/OrderStatus.jsx'
 import PriceBreakdown from '../components/PriceBreakdown.jsx'
+import { SkeletonList } from '../components/Skeletons.jsx'
 import { formatDate } from '../utils/formatDate.js'
 import { getOrderResult } from '../utils/orderResult.js'
+import { productImage } from '../utils/productImage.js'
+import { mainButton, textLink } from '../utils/buttons.js'
 
 function OrderCard({ order }) {
   const result = getOrderResult(order)
 
   return (
-    <li className="rounded-xl border border-gray-200 bg-white p-4 sm:p-6">
+    <li className="rounded-xl border border-line bg-white p-4 sm:p-6">
       <div className="flex flex-wrap items-center gap-4">
-        <img src={order.image} alt="" className="size-16 rounded-lg border border-gray-200" />
+        <img src={productImage(order.image)} alt="" className="size-16 rounded-lg bg-mist object-cover" />
         <div className="grow">
           <Link
             to={`/deals/${order.dealId}`}
-            className="font-semibold text-gray-900 hover:text-emerald-600 hover:underline"
+            className="font-semibold hover:underline"
           >
             {order.productName}
           </Link>
-          <p className="text-sm text-gray-500">
+          <p className="text-sm text-ink-soft">
             Order #{order.id} · {formatDate(order.createdAt)}
           </p>
         </div>
@@ -28,29 +31,29 @@ function OrderCard({ order }) {
       </div>
 
       {order.status === 'pending' && (
-        <div className="mt-3 flex flex-wrap items-center gap-4 text-sm text-gray-700">
+        <div className="mt-3 flex flex-wrap items-center gap-4 text-sm text-ink">
           <p>Your item is held until {formatDate(order.expiresAt)}.</p>
           <Link
             to={`/orders/${order.id}/pay`}
-            className="rounded-lg bg-emerald-600 px-4 py-2 font-semibold text-white hover:bg-emerald-700"
+            className={mainButton}
           >
             Pay now
           </Link>
         </div>
       )}
       {order.status === 'expired' && (
-        <p className="mt-3 text-sm text-gray-700">
+        <p className="mt-3 text-sm text-ink">
           This order wasn't paid in time, so its item was released.
         </p>
       )}
 
       {result && (
-        <p className="mt-3 rounded-lg bg-sky-50 p-3 text-sm text-sky-900">{result.text}</p>
+        <p className="mt-3 rounded-lg bg-mist p-3 text-sm">{result.text}</p>
       )}
 
       <div className="mt-4 grid grid-cols-1 gap-6 sm:grid-cols-2">
-        <div className="text-sm text-gray-700">
-          <p className="font-medium text-gray-900">Deliver to</p>
+        <div className="text-sm text-ink">
+          <p className="font-medium text-ink">Deliver to</p>
           <p>{order.name}</p>
           <p className="wrap-anywhere whitespace-pre-line">{order.address}</p>
           <p>{order.pincode}</p>
@@ -64,19 +67,19 @@ function OrderCard({ order }) {
             totalLabel={result ? 'You paid' : 'Total'}
           />
           {result && (
-            <dl className="mt-3 space-y-2 border-t border-gray-200 pt-3 text-sm text-gray-700">
+            <dl className="mt-3 space-y-2 border-t border-line pt-3 text-sm text-ink">
               <div className="flex justify-between gap-4">
                 <dt>Final item price</dt>
-                <dd className="text-right font-semibold text-gray-900">{result.finalPrice}</dd>
+                <dd className="text-right font-semibold text-ink">{result.finalPrice}</dd>
               </div>
               <div className="flex justify-between gap-4">
                 <dt>Refund</dt>
-                <dd className="text-right font-semibold text-gray-900">{result.refund}</dd>
+                <dd className="text-right font-semibold text-ink">{result.refund}</dd>
               </div>
               {result.delivery && (
                 <div className="flex justify-between gap-4">
                   <dt>Delivery</dt>
-                  <dd className="text-right font-semibold text-gray-900">{result.delivery}</dd>
+                  <dd className="text-right font-semibold text-ink">{result.delivery}</dd>
                 </div>
               )}
             </dl>
@@ -123,17 +126,18 @@ function MyOrdersPage({ user }) {
   }
 
   if (orders === null) {
-    return <p className="mt-10 text-center text-gray-500">Loading your orders…</p>
+    return <SkeletonList label="Loading your orders…" />
   }
 
   return (
     <>
-      <h2 className="text-2xl font-semibold text-gray-900">My orders</h2>
+      <title>My Orders | Tolikart</title>
+      <h1 className="text-3xl font-bold">My Orders</h1>
 
       {orders.length === 0 ? (
-        <p className="mt-6 text-gray-500">
+        <p className="mt-6 text-ink-soft">
           You have no orders yet.{' '}
-          <Link to="/" className="font-medium text-emerald-600 hover:underline">
+          <Link to="/" className={textLink}>
             See the deals
           </Link>
         </p>

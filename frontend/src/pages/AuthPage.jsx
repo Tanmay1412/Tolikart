@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link, Navigate, useLocation } from 'react-router'
 import { logIn, signUp } from '../api/auth.js'
 import { inputClass } from '../utils/inputClass.js'
+import { mainButton, textLink } from '../utils/buttons.js'
 
 // The login page, or the sign up page when isSignUp is true.
 function AuthPage({ isSignUp = false, user, onLogin }) {
@@ -33,18 +34,19 @@ function AuthPage({ isSignUp = false, user, onLogin }) {
   }
 
   return (
-    <div className="mx-auto mt-6 max-w-md rounded-xl border border-gray-200 bg-white p-6">
-      <h2 className="text-2xl font-semibold text-gray-900">{title}</h2>
+    <div className="mx-auto mt-6 max-w-md rounded-xl border border-line bg-white p-6">
+      <title>{`${title} | Tolikart`}</title>
+      <h1 className="text-3xl font-bold">{title}</h1>
 
       <form onSubmit={handleSubmit} className="mt-4 space-y-4">
         {isSignUp && (
-          <label className="block text-sm font-medium text-gray-700">
+          <label className="block text-sm font-medium text-ink">
             Name
             <input name="name" required maxLength={100} autoComplete="name" className={inputClass} />
           </label>
         )}
 
-        <label className="block text-sm font-medium text-gray-700">
+        <label className="block text-sm font-medium text-ink">
           Email
           <input
             name="email"
@@ -56,7 +58,7 @@ function AuthPage({ isSignUp = false, user, onLogin }) {
           />
         </label>
 
-        <label className="block text-sm font-medium text-gray-700">
+        <label className="block text-sm font-medium text-ink">
           Password{isSignUp && ' (at least 8 characters)'}
           <input
             name="password"
@@ -78,18 +80,18 @@ function AuthPage({ isSignUp = false, user, onLogin }) {
         <button
           type="submit"
           disabled={isSending}
-          className="w-full rounded-lg bg-emerald-600 px-4 py-3 font-semibold text-white hover:bg-emerald-700 disabled:bg-gray-300"
+          className={`w-full ${mainButton}`}
         >
           {isSending ? 'Please wait…' : title}
         </button>
       </form>
 
-      <p className="mt-4 text-center text-sm text-gray-600">
+      <p className="mt-4 text-center text-sm text-ink-soft">
         {isSignUp ? 'Already have an account? ' : 'New to Tolikart? '}
         <Link
           to={isSignUp ? '/login' : '/signup'}
           state={state}
-          className="font-medium text-emerald-600 hover:underline"
+          className={textLink}
         >
           {isSignUp ? 'Log in' : 'Sign up'}
         </Link>

@@ -23,7 +23,7 @@ You need one finished deal with a refund, so the video can show one. This makes 
    cd ..
    ```
 
-3. In **Admin → Products**, add a product: **Demo Lamp**, category **Home**, normal price **999**, image `/images/lamp.svg`.
+3. In **Admin → Products**, add a product: **Demo Lamp**, category **Home and kitchen**, normal price **999**, image `/images/lamp.webp`.
 4. In **Admin → Deals**, create a deal for it that ends in **10 minutes**. Use two price levels: **1** person for **₹800**, and **2** people for **₹600**.
 5. Open a private window. Sign up as **Ravi Kumar** (`ravi@example.com`), join the Demo Lamp deal and press **Pay successfully**. Log out.
 6. In the same private window, do the same as **Asha Rao** (`asha@example.com`). Stay logged in.

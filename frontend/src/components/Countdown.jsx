@@ -24,14 +24,17 @@ function Countdown({ endsAt }) {
   }, [hasEnded])
 
   if (hasEnded) {
-    return <p className="font-semibold text-red-600">Deal ended</p>
+    return <p className="font-semibold">Deal ended</p>
   }
+
+  const days = Math.floor(timeLeft.hours / 24)
 
   return (
     <div>
-      <p className="text-sm text-gray-500">Deal ends in</p>
-      <p className="text-2xl font-bold tabular-nums text-gray-900">
-        {twoDigits(timeLeft.hours)}:{twoDigits(timeLeft.minutes)}:{twoDigits(timeLeft.seconds)}
+      <p className="text-sm text-ink-soft">Deal ends in</p>
+      <p className="text-2xl font-semibold tabular-nums">
+        {days > 0 && `${days}d `}
+        {twoDigits(timeLeft.hours % 24)}:{twoDigits(timeLeft.minutes)}:{twoDigits(timeLeft.seconds)}
       </p>
     </div>
   )

@@ -1,11 +1,14 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router'
 import { placeOrder } from '../api/orders.js'
-import DealNotFound from '../components/DealNotFound.jsx'
+import NotFound from '../components/NotFound.jsx'
 import PriceBreakdown from '../components/PriceBreakdown.jsx'
+import { SkeletonDeal } from '../components/Skeletons.jsx'
 import { useDeal } from '../hooks/useDeal.js'
 import { formatPrice } from '../utils/formatPrice.js'
 import { inputClass } from '../utils/inputClass.js'
+import { productImage } from '../utils/productImage.js'
+import { mainButton, textLink } from '../utils/buttons.js'
 
 // user is undefined while we're still checking, and null when nobody is logged in.
 function CheckoutPage({ user }) {
@@ -16,17 +19,13 @@ function CheckoutPage({ user }) {
   const [sendError, setSendError] = useState(null)
   const [isSending, setIsSending] = useState(false)
 
-  useEffect(() => {
-    window.scrollTo(0, 0)
-  }, [])
-
   // Log in first, then come back here.
   if (user === null) {
     return <Navigate to="/login" replace state={{ from: pathname }} />
   }
 
   if (user === undefined || isLoading) {
-    return <p className="mt-10 text-center text-gray-500">Loading checkout…</p>
+    return <SkeletonDeal label="Loading checkout…" />
   }
 
   if (error) {
@@ -36,11 +35,13 @@ function CheckoutPage({ user }) {
   }
 
   if (!deal) {
-    return <DealNotFound />
+    return (
+      <NotFound title="Deal not found" text="This deal doesn't exist. Please check the link." />
+    )
   }
 
   const backToDeal = (
-    <Link to={`/deals/${id}`} className="text-sm font-medium text-emerald-600 hover:underline">
+    <Link to={`/deals/${id}`} className={`text-sm ${textLink}`}>
       ← Back to the deal
     </Link>
   )
@@ -48,7 +49,7 @@ function CheckoutPage({ user }) {
   if (!deal.isOpen || deal.stockLeft === 0) {
     return (
       <div className="mt-10 text-center">
-        <p className="mb-4 text-xl font-semibold text-gray-900">
+        <p className="mb-4 text-xl font-semibold text-ink">
           {deal.isOpen ? 'This deal is sold out' : 'This deal has ended'}
         </p>
         {backToDeal}
@@ -79,16 +80,16 @@ function CheckoutPage({ user }) {
   return (
     <>
       {backToDeal}
-      <h2 className="mt-4 text-2xl font-semibold text-gray-900">Checkout</h2>
+      <h1 className="mt-4 text-3xl font-bold">Checkout</h1>
 
       <div className="mt-4 grid grid-cols-1 gap-6 md:grid-cols-2 md:items-start md:gap-8">
         <form
           onSubmit={handleSubmit}
-          className="space-y-4 rounded-xl border border-gray-200 bg-white p-4 sm:p-6"
+          className="space-y-4 rounded-xl border border-line bg-white p-4 sm:p-6"
         >
-          <h3 className="font-semibold text-gray-900">Delivery details</h3>
+          <h2 className="font-semibold text-ink">Delivery details</h2>
 
-          <label className="block text-sm font-medium text-gray-700">
+          <label className="block text-sm font-medium text-ink">
             Full name
             <input
               name="name"
@@ -100,7 +101,7 @@ function CheckoutPage({ user }) {
             />
           </label>
 
-          <label className="block text-sm font-medium text-gray-700">
+          <label className="block text-sm font-medium text-ink">
             Mobile number (10 digits, without +91)
             <input
               name="phone"
@@ -114,7 +115,7 @@ function CheckoutPage({ user }) {
             />
           </label>
 
-          <label className="block text-sm font-medium text-gray-700">
+          <label className="block text-sm font-medium text-ink">
             Address (house, street, area, city, state)
             <textarea
               name="address"
@@ -127,7 +128,7 @@ function CheckoutPage({ user }) {
             />
           </label>
 
-          <label className="block text-sm font-medium text-gray-700">
+          <label className="block text-sm font-medium text-ink">
             Pincode
             <input
               name="pincode"
@@ -150,24 +151,24 @@ function CheckoutPage({ user }) {
           <button
             type="submit"
             disabled={isSending}
-            className="w-full cursor-pointer rounded-lg bg-emerald-600 px-4 py-3 font-semibold text-white hover:bg-emerald-700 disabled:cursor-default disabled:bg-gray-300"
+            className={`w-full ${mainButton}`}
           >
             {isSending ? 'Please wait…' : 'Continue to payment'}
           </button>
-          <p className="text-center text-sm text-gray-500">
+          <p className="text-center text-sm text-ink-soft">
             Payments are simulated, so no real money is taken. Your item is held for up to 15
             minutes while you pay.
           </p>
         </form>
 
-        <section className="space-y-4 rounded-xl border border-gray-200 bg-white p-4 sm:p-6">
-          <h3 className="font-semibold text-gray-900">Order summary</h3>
+        <section className="space-y-4 rounded-xl border border-line bg-white p-4 sm:p-6">
+          <h2 className="font-semibold text-ink">Order summary</h2>
 
           <div className="flex items-center gap-4">
-            <img src={deal.image} alt="" className="size-16 rounded-lg border border-gray-200" />
+            <img src={productImage(deal.image)} alt="" className="size-16 rounded-lg bg-mist object-cover" />
             <div>
-              <p className="font-medium text-gray-900">{deal.name}</p>
-              <p className="text-sm text-gray-500">Quantity: 1</p>
+              <p className="font-medium text-ink">{deal.name}</p>
+              <p className="text-sm text-ink-soft">Quantity: 1</p>
             </div>
           </div>
 
@@ -177,7 +178,7 @@ function CheckoutPage({ user }) {
             totalPrice={deal.totalPrice}
           />
 
-          <div className="rounded-lg bg-emerald-50 p-4 text-sm text-emerald-900">
+          <div className="rounded-lg bg-mist p-4 text-sm">
             <p className="font-semibold">You may get money back</p>
             <p className="mt-1">
               You pay the first group price now. If {largestGroup} or more people have joined when

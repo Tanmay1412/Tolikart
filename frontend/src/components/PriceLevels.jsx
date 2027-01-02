@@ -6,7 +6,7 @@ function PriceLevels({ priceLevels, currentPrice, activeLabel }) {
   return (
     <table className="w-full text-left text-sm">
       <thead>
-        <tr className="border-b border-gray-200 text-gray-500">
+        <tr className="border-b border-line text-ink-soft">
           <th className="px-3 py-2 font-medium">Group size</th>
           <th className="px-3 py-2 text-right font-medium">Price each</th>
         </tr>
@@ -20,8 +20,8 @@ function PriceLevels({ priceLevels, currentPrice, activeLabel }) {
               key={level.people}
               className={
                 isActive
-                  ? 'bg-emerald-50 font-semibold text-emerald-700'
-                  : 'border-b border-gray-100 text-gray-700'
+                  ? 'bg-marigold-soft font-semibold'
+                  : 'border-b border-line text-ink'
               }
             >
               <td className="px-3 py-2">

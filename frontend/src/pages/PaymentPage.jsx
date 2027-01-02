@@ -3,9 +3,11 @@ import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-route
 import { paySimulated, startPayment } from '../api/payments.js'
 import { formatDate } from '../utils/formatDate.js'
 import { formatPrice } from '../utils/formatPrice.js'
+import { mainButton, textLink } from '../utils/buttons.js'
+import { SkeletonList } from '../components/Skeletons.jsx'
 
 const cardClass =
-  'mx-auto mt-6 max-w-md overflow-hidden rounded-xl border border-gray-200 bg-white'
+  'mx-auto mt-6 max-w-md overflow-hidden rounded-xl border border-line bg-white'
 
 // The test payment page. It never asks for card or UPI details.
 // user is undefined while we're still checking, and null when nobody is logged in.
@@ -51,7 +53,7 @@ function PaymentPage({ user }) {
         <p className="font-semibold text-red-600">{loadError}</p>
         <Link
           to="/orders"
-          className="mt-4 inline-block font-medium text-emerald-600 hover:underline"
+          className={`mt-4 inline-block ${textLink}`}
         >
           Go to My orders
         </Link>
@@ -60,7 +62,7 @@ function PaymentPage({ user }) {
   }
 
   if (!payment) {
-    return <p className="mt-10 text-center text-gray-500">Loading payment…</p>
+    return <SkeletonList label="Loading payment…" />
   }
 
   const { reference, order } = payment
@@ -84,7 +86,7 @@ function PaymentPage({ user }) {
   }
 
   const banner = (
-    <p className="bg-amber-100 px-6 py-3 text-center font-semibold text-amber-900">
+    <p className="bg-marigold-soft px-6 py-3 text-center font-semibold text-ink">
       Simulated payment: no real money
     </p>
   )
@@ -98,10 +100,10 @@ function PaymentPage({ user }) {
             <p aria-hidden="true" className="text-4xl font-bold">
               ✕
             </p>
-            <h2 className="mt-2 text-xl font-semibold">Payment failed. No money was taken.</h2>
+            <h1 className="mt-2 text-xl font-semibold">Payment failed. No money was taken.</h1>
           </div>
 
-          <p className="text-sm text-gray-700">
+          <p className="text-sm text-ink">
             {failedOrder.status === 'pending'
               ? `Your ${order.productName} is held until ${formatDate(order.expiresAt)}.`
               : `Your time to pay has run out, so your ${order.productName} is no longer held.`}
@@ -111,14 +113,14 @@ function PaymentPage({ user }) {
             <button
               type="button"
               onClick={() => setFailedOrder(null)}
-              className="w-full cursor-pointer rounded-lg bg-emerald-600 px-4 py-3 font-semibold text-white hover:bg-emerald-700"
+              className={`w-full ${mainButton}`}
             >
               Try again
             </button>
           ) : (
             <Link
               to={`/deals/${order.dealId}`}
-              className="block w-full rounded-lg bg-emerald-600 px-4 py-3 font-semibold text-white hover:bg-emerald-700"
+              className={`w-full ${mainButton}`}
             >
               Back to the deal
             </Link>
@@ -134,18 +136,18 @@ function PaymentPage({ user }) {
 
       <div className="space-y-4 p-6">
         <div>
-          <h2 className="text-2xl font-semibold text-gray-900">Test payment</h2>
-          <p className="mt-1 text-sm text-gray-600">
+          <h1 className="text-3xl font-bold">Test payment</h1>
+          <p className="mt-1 text-sm text-ink-soft">
             This page stands in for a real payment page. Choose what should happen. You'll never be
             asked for card or UPI details.
           </p>
         </div>
 
-        <div className="rounded-lg bg-gray-50 p-4 text-sm text-gray-700">
+        <div className="rounded-lg bg-mist p-4 text-sm text-ink">
           <p>
             {order.productName} (order #{order.id})
           </p>
-          <p className="mt-1 text-3xl font-bold text-gray-900">{formatPrice(order.totalPrice)}</p>
+          <p className="mt-1 text-3xl font-bold text-ink">{formatPrice(order.totalPrice)}</p>
           <p className="mt-1">Your item is held until {formatDate(order.expiresAt)}.</p>
         </div>
 
@@ -159,7 +161,7 @@ function PaymentPage({ user }) {
           type="button"
           disabled={isSending}
           onClick={() => handlePay(true)}
-          className="w-full cursor-pointer rounded-lg bg-emerald-600 px-4 py-3 font-semibold text-white hover:bg-emerald-700 disabled:cursor-default disabled:bg-gray-300"
+          className={`w-full ${mainButton}`}
         >
           Pay successfully
         </button>
@@ -167,7 +169,7 @@ function PaymentPage({ user }) {
           type="button"
           disabled={isSending}
           onClick={() => handlePay(false)}
-          className="w-full cursor-pointer rounded-lg border border-red-600 px-4 py-3 font-semibold text-red-600 hover:bg-red-50 disabled:cursor-default disabled:border-gray-300 disabled:text-gray-400"
+          className="w-full cursor-pointer rounded-lg border border-red-600 px-4 py-3 font-semibold text-red-600 hover:bg-red-50 disabled:cursor-default disabled:border-line disabled:text-ink-soft"
         >
           Fail payment
         </button>

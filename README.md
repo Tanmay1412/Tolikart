@@ -314,7 +314,7 @@ cd ..
 ## Limits
 
 - **Payments and refunds are simulated.** No bank or payment company is connected, and no page asks for card or UPI details. A real provider would also send results straight to the server (webhooks), charge fees and take days to refund.
-- **The data is sample data.** The products and their placeholder pictures are made up, and each sample deal starts with a made-up number of people. Real paid orders are added on top.
+- **The data is sample data.** The products are made up, with free-to-use photos ([credits](docs/CREDITS.md)), and each sample deal starts with a made-up number of people. Real paid orders are added on top.
 - **The first load is slow.** Render's free server sleeps when it isn't used and takes up to a minute to wake.
 - **A deal closes at the first visit after its timer ends**, so its refunds can go out later than the end time.
 - **No emails are sent.** Buyers see their result in My Orders. There's also no email check at sign-up and no password reset.
@@ -344,23 +344,23 @@ tolikart/
 │   │   ├── schemas.py     # The JSON shape the API sends
 │   │   ├── database.py    # Database connection
 │   │   ├── config.py      # Reads settings from backend\.env
-│   │   └── seed.py        # Adds the 8 sample deals
+│   │   └── seed.py        # Adds the 24 sample deals
 │   ├── migrations/        # Every change made to the tables, in order
 │   ├── tests/             # pytest tests
 │   ├── requirements.txt
 │   └── .env.example       # Copy to .env
 ├── frontend/
-│   ├── public/images/     # Product images
+│   ├── public/            # Product photos and fonts
 │   ├── src/
 │   │   ├── api/           # Functions that call the backend
 │   │   ├── components/    # Reusable pieces of the page
-│   │   ├── hooks/         # Shared page logic (loading a deal)
-│   │   ├── pages/         # The product list, deal page, checkout, payment, My Orders, login, sign up and admin
+│   │   ├── hooks/         # Shared page logic (loading deals)
+│   │   ├── pages/         # Home, categories, search, deal page, checkout, payment, My Orders, login, sign up and admin
 │   │   ├── utils/         # Small helper functions
 │   │   ├── App.jsx        # Page routes
 │   │   └── main.jsx       # Entry point
 │   └── vite.config.js
-├── docs/                  # Screenshots, the demo script and my learning log
+├── docs/                  # Screenshots, photo credits, the demo script and my learning log
 ├── docker-compose.yml     # The PostgreSQL database
 ├── start-dev.ps1          # Starts the database, backend and frontend
 ├── reset-deals.ps1        # Gives the sample deals fresh timers

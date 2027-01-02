@@ -1,1 +1,96 @@
 @import "tailwindcss";
+
+/* Fonts are served from our own site (public/fonts). The "rupee" files hold the
+   ₹ sign and other less common letters, so browsers load them only when needed. */
+@font-face {
+  font-family: "Baloo 2";
+  font-weight: 600 700;
+  font-display: swap;
+  src: url("/fonts/baloo2-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+2000-206F;
+}
+@font-face {
+  font-family: "Baloo 2";
+  font-weight: 600 700;
+  font-display: swap;
+  src: url("/fonts/baloo2-rupee.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+20A0-20C0;
+}
+@font-face {
+  font-family: "Mukta";
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/mukta-400-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+2000-206F;
+}
+@font-face {
+  font-family: "Mukta";
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/mukta-400-rupee.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+20A0-20C0;
+}
+@font-face {
+  font-family: "Mukta";
+  font-weight: 500;
+  font-display: swap;
+  src: url("/fonts/mukta-500-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+2000-206F;
+}
+@font-face {
+  font-family: "Mukta";
+  font-weight: 500;
+  font-display: swap;
+  src: url("/fonts/mukta-500-rupee.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+20A0-20C0;
+}
+@font-face {
+  font-family: "Mukta";
+  font-weight: 600 700;
+  font-display: swap;
+  src: url("/fonts/mukta-600-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+2000-206F;
+}
+@font-face {
+  font-family: "Mukta";
+  font-weight: 600 700;
+  font-display: swap;
+  src: url("/fonts/mukta-600-rupee.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+20A0-20C0;
+}
+
+/* The site's colours and fonts. Each one makes classes like bg-marigold. */
+@theme {
+  --font-sans: "Mukta", system-ui, sans-serif;
+  --font-display: "Baloo 2", "Mukta", sans-serif;
+
+  --color-ink: #241b2a; /* text */
+  --color-ink-soft: #665c6d; /* less important text */
+  --color-line: #e6e1e9; /* borders */
+  --color-mist: #f5f3f6; /* quiet backgrounds and loading shapes */
+  --color-marigold: #f7a81b; /* main buttons and group progress */
+  --color-marigold-dark: #e39508; /* the same, with the mouse over it */
+  --color-marigold-soft: #fff3da;
+  --color-saving: #12703f; /* green means money saved, nothing else */
+  --color-saving-soft: #e6f5ec;
+}
+
+@layer base {
+  body {
+    color: var(--color-ink);
+    background: white;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    line-height: 1.2;
+  }
+
+  /* A clear outline for anyone moving around with the keyboard. */
+  :focus-visible {
+    outline: 3px solid var(--color-ink);
+    outline-offset: 2px;
+  }
+}

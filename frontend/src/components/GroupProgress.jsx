@@ -1,34 +1,35 @@
+import { getNextLevel } from '../utils/dealInfo.js'
 import { formatPrice } from '../utils/formatPrice.js'
+import GroupBeads from './GroupBeads.jsx'
 
-// People joined, plus a bar that fills up towards the next price level.
-function GroupProgress({ peopleJoined, priceLevels }) {
-  // Levels go from largest to smallest group, so the last level that
-  // hasn't been reached yet is the next one. It's undefined at the top level.
-  const nextLevel = priceLevels.findLast((level) => level.people > peopleJoined)
+// How many people joined, and how many more the next price needs.
+// isLarge is for the deal page and the featured deal. Cards use the small one.
+function GroupProgress({ deal, isLarge = false }) {
+  const { peopleJoined } = deal
+  const nextLevel = getNextLevel(deal)
 
   const percent = nextLevel ? (peopleJoined / nextLevel.people) * 100 : 100
   const peopleToGo = nextLevel ? nextLevel.people - peopleJoined : 0
 
   return (
-    <div>
-      <p className="font-semibold text-gray-900">{peopleJoined} people joined</p>
-
-      <div
-        role="progressbar"
-        aria-label="Progress to the next price level"
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-valuenow={Math.round(percent)}
-        className="mt-2 h-3 overflow-hidden rounded-full bg-gray-200"
-      >
-        <div className="h-full rounded-full bg-emerald-600" style={{ width: `${percent}%` }} />
+    <div className={isLarge ? 'space-y-2.5' : 'space-y-1.5 text-sm'}>
+      <GroupBeads percent={percent} size={isLarge ? 'size-4' : undefined} />
+      <div className={isLarge ? 'flex flex-wrap justify-between gap-x-4' : 'leading-snug'}>
+        <p>
+          {!nextLevel ? (
+            <strong className="font-semibold">Lowest price reached</strong>
+          ) : (
+            <>
+              <strong className="font-semibold">{peopleToGo} more</strong>{' '}
+              {/* Below the first level, the group isn't big enough for any price yet. */}
+              {deal.currentPrice === null
+                ? `to unlock ${formatPrice(nextLevel.price)}`
+                : `for ${formatPrice(nextLevel.price)}`}
+            </>
+          )}
+        </p>
+        <p className="text-ink-soft">{peopleJoined} joined</p>
       </div>
-
-      <p className="mt-2 text-sm text-gray-600">
-        {nextLevel
-          ? `${peopleToGo} more ${peopleToGo === 1 ? 'person' : 'people'} to reach ${formatPrice(nextLevel.price)}`
-          : 'Lowest price reached'}
-      </p>
     </div>
   )
 }
