@@ -1,13 +1,19 @@
 import { useState } from 'react'
 import { saveProduct } from '../../api/admin.js'
 import { paiseToRupees, rupeesToPaise } from '../../utils/adminForms.js'
+import { CATEGORIES } from '../../utils/categories.js'
 import { inputClass } from '../../utils/inputClass.js'
-import { mainButton, plainButton } from './buttons.js'
+import { mainButton, plainButton } from '../../utils/buttons.js'
 
 // Adds a product, or edits the one it's given.
 function ProductForm({ product, onSaved, onCancel }) {
   const [error, setError] = useState(null)
   const [isSending, setIsSending] = useState(false)
+
+  // An older product can have a category that isn't in the list. Keep it as a choice.
+  const categories = [
+    ...new Set([...CATEGORIES.map((category) => category.name), product?.category]),
+  ].filter(Boolean)
 
   async function handleSubmit(event) {
     // Stop the browser from reloading the page.
@@ -33,19 +39,19 @@ function ProductForm({ product, onSaved, onCancel }) {
   return (
     <form
       onSubmit={handleSubmit}
-      className="space-y-4 rounded-xl border border-gray-200 bg-white p-4 sm:p-6"
+      className="space-y-4 rounded-xl border border-line bg-white p-4 sm:p-6"
     >
-      <h3 className="font-semibold text-gray-900">
+      <h2 className="font-semibold text-ink">
         {product ? `Edit ${product.name}` : 'Add a product'}
-      </h3>
+      </h2>
       {product && (
-        <p className="text-sm text-gray-500">
+        <p className="text-sm text-ink-soft">
           Changes show from the product's next deal. Its open and closed deals stay as they are.
         </p>
       )}
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <label className="block text-sm font-medium text-gray-700">
+        <label className="block text-sm font-medium text-ink">
           Name
           <input
             name="name"
@@ -55,17 +61,23 @@ function ProductForm({ product, onSaved, onCancel }) {
             className={inputClass}
           />
         </label>
-        <label className="block text-sm font-medium text-gray-700">
+        <label className="block text-sm font-medium text-ink">
           Category
-          <input
+          <select
             name="category"
             required
-            maxLength={50}
-            defaultValue={product?.category}
+            defaultValue={product?.category ?? ''}
             className={inputClass}
-          />
+          >
+            <option value="" disabled>
+              Choose a category
+            </option>
+            {categories.map((name) => (
+              <option key={name}>{name}</option>
+            ))}
+          </select>
         </label>
-        <label className="block text-sm font-medium text-gray-700">
+        <label className="block text-sm font-medium text-ink">
           Normal price (₹)
           <input
             name="price"
@@ -75,8 +87,8 @@ function ProductForm({ product, onSaved, onCancel }) {
             className={inputClass}
           />
         </label>
-        <label className="block text-sm font-medium text-gray-700">
-          Image (/images/lamp.svg or an https:// link)
+        <label className="block text-sm font-medium text-ink">
+          Image (/images/lamp.webp or an https:// link)
           <input
             name="image"
             required

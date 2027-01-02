@@ -3,11 +3,12 @@ import { Link, useParams } from 'react-router'
 import { getAnyDeal, getDealOrders } from '../../api/admin.js'
 import AdminOrder from '../../components/admin/AdminOrder.jsx'
 import DealForm from '../../components/admin/DealForm.jsx'
-import { plainButton } from '../../components/admin/buttons.js'
 import DealResult from '../../components/DealResult.jsx'
 import PriceLevels from '../../components/PriceLevels.jsx'
+import { SkeletonList } from '../../components/Skeletons.jsx'
 import { formatDate } from '../../utils/formatDate.js'
 import { formatPrice } from '../../utils/formatPrice.js'
+import { plainButton, textLink } from '../../utils/buttons.js'
 
 // Why a deal can't be changed, or null if it can.
 function readOnlyReason(deal) {
@@ -42,7 +43,7 @@ function AdminDealPage() {
   }, [id])
 
   const backLink = (
-    <Link to="/admin" className="text-sm font-medium text-emerald-600 hover:underline">
+    <Link to="/admin" className={`text-sm ${textLink}`}>
       ← Back to all deals (admin)
     </Link>
   )
@@ -57,7 +58,7 @@ function AdminDealPage() {
   }
 
   if (data === null) {
-    return <p className="mt-10 text-center text-gray-500">Loading…</p>
+    return <SkeletonList label="Loading…" />
   }
 
   const { deal, orders } = data
@@ -72,9 +73,9 @@ function AdminDealPage() {
   return (
     <>
       {backLink}
-      <h2 className="mt-4 text-2xl font-semibold text-gray-900">
-        {deal.name} <span className="font-normal text-gray-500">#{deal.id}</span>
-      </h2>
+      <h1 className="mt-4 text-3xl font-bold">
+        {deal.name} <span className="font-normal text-ink-soft">#{deal.id}</span>
+      </h1>
 
       <div className="mt-4 grid grid-cols-1 gap-6 md:grid-cols-2 md:items-start">
         {isEditing ? (
@@ -87,7 +88,7 @@ function AdminDealPage() {
             }}
           />
         ) : (
-          <section className="space-y-4 rounded-xl border border-gray-200 bg-white p-4 text-sm text-gray-700 sm:p-6">
+          <section className="space-y-4 rounded-xl border border-line bg-white p-4 text-sm text-ink sm:p-6">
             {deal.result && <DealResult deal={deal} />}
             <dl className="space-y-2">
               {[
@@ -99,7 +100,7 @@ function AdminDealPage() {
               ].map(([label, value]) => (
                 <div key={label} className="flex justify-between gap-4">
                   <dt>{label}</dt>
-                  <dd className="text-right font-semibold text-gray-900">{value}</dd>
+                  <dd className="text-right font-semibold text-ink">{value}</dd>
                 </div>
               ))}
             </dl>
@@ -113,19 +114,19 @@ function AdminDealPage() {
                 Edit deal
               </button>
             ) : (
-              <p className="text-gray-500">{readOnlyReason(deal)}</p>
+              <p className="text-ink-soft">{readOnlyReason(deal)}</p>
             )}
           </section>
         )}
 
         <section>
-          <h3 className="font-semibold text-gray-900">Orders ({orders.length})</h3>
+          <h2 className="font-semibold text-ink">Orders ({orders.length})</h2>
           {deal.isOpen && orders.length > 0 && (
-            <p className="mt-1 text-sm text-gray-500">
+            <p className="mt-1 text-sm text-ink-soft">
               Orders can be packed after the deal closes successfully.
             </p>
           )}
-          {orders.length === 0 && <p className="mt-2 text-sm text-gray-500">No orders yet.</p>}
+          {orders.length === 0 && <p className="mt-2 text-sm text-ink-soft">No orders yet.</p>}
           <ul className="mt-3 space-y-3">
             {orders.map((order) => (
               <AdminOrder key={order.id} order={order} onChanged={handleOrderChanged} />

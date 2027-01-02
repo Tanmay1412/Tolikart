@@ -90,8 +90,11 @@ def test_login_mistakes_look_the_same(client, account, change):
     assert response.json() == {"detail": "Wrong email or password"}
 
 
-def test_me_needs_login(client):
-    assert client.get("/api/auth/me").status_code == 401
+def test_me_is_null_when_nobody_is_logged_in(client):
+    response = client.get("/api/auth/me")
+
+    # Not an error, so the browser console stays clean.
+    assert (response.status_code, response.json()) == (200, None)
 
 
 def test_logout_ends_the_session(client, account):
@@ -101,7 +104,8 @@ def test_logout_ends_the_session(client, account):
 
     # Even a saved copy of the cookie no longer works.
     client.cookies.set("tolikart_session", token)
-    assert client.get("/api/auth/me").status_code == 401
+    assert client.get("/api/auth/me").json() is None
+    assert client.get("/api/orders").status_code == 401
 
 
 def test_expired_session_is_rejected(client, account, db):
@@ -109,7 +113,8 @@ def test_expired_session_is_rejected(client, account, db):
     session.expires_at = datetime.now(timezone.utc) - timedelta(seconds=1)
     db.commit()
 
-    assert client.get("/api/auth/me").status_code == 401
+    assert client.get("/api/auth/me").json() is None
+    assert client.get("/api/orders").status_code == 401
 
 
 def test_only_admins_pass_the_admin_check():

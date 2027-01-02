@@ -2,7 +2,7 @@
 
 [![Tests](https://github.com/Tanmay1412/Tolikart/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/Tanmay1412/Tolikart/actions/workflows/tests.yml)
 
-Tolikart is a group-buying store: the more people who join a deal before its timer ends, the less everyone pays. Buyers pay when they join. If the group reaches a lower price, each of them gets the difference back.
+Tolikart is a group-buying store: the more people who join a deal before its timer ends, the less everyone pays. Buyers pay the group price shown when they join. If it drops later, they get the difference back.
 
 **Live site: https://tolikart.onrender.com** (the first load can take about a minute, because the free server sleeps when nobody is using it)
 
@@ -14,8 +14,9 @@ All names and addresses are made up.
 
 | | Desktop | Phone |
 |---|---|---|
-| **Store** | <img src="docs/screenshots/store-desktop.png" alt="The store on a desktop: product cards with prices and people joined" width="560"> | <img src="docs/screenshots/store-phone.png" alt="The store on a phone" width="170"> |
-| **Deal** | <img src="docs/screenshots/deal-desktop.png" alt="A deal with its countdown, 49 people joined and two price levels" width="560"> | <img src="docs/screenshots/deal-phone.png" alt="A deal on a phone" width="170"> |
+| **Home** | <img src="docs/screenshots/store-desktop.png" alt="The home page on a desktop: categories, a large featured deal and deals ending soon" width="560"> | <img src="docs/screenshots/store-phone.png" alt="The home page on a phone, with a bar of links at the bottom" width="170"> |
+| **Category** | <img src="docs/screenshots/category-desktop.png" alt="The Electronics page with sorting, a price filter and four deals" width="560"> | <img src="docs/screenshots/category-phone.png" alt="The Electronics page on a phone" width="170"> |
+| **Deal** | <img src="docs/screenshots/deal-desktop.png" alt="A deal with its countdown, 47 people joined and two price levels" width="560"> | <img src="docs/screenshots/deal-phone.png" alt="A deal on a phone" width="170"> |
 | **Checkout** | <img src="docs/screenshots/checkout-desktop.png" alt="Checkout with delivery details and an order summary" width="560"> | <img src="docs/screenshots/checkout-phone.png" alt="Checkout on a phone" width="170"> |
 | **My Orders, with a refund** | <img src="docs/screenshots/my-orders-desktop.png" alt="An order for 849 rupees with a 200 rupee refund, marked shipped" width="560"> | <img src="docs/screenshots/my-orders-phone.png" alt="The same order on a phone" width="170"> |
 | **Admin: deals** | <img src="docs/screenshots/admin-desktop.png" alt="The admin list of open deals" width="560"> | <img src="docs/screenshots/admin-phone.png" alt="The admin list on a phone" width="170"> |
@@ -39,16 +40,16 @@ All names and addresses are made up.
 
 ## How group pricing works
 
-Example deal: the first group price is ₹800, and it drops to ₹600 at 50 buyers.
+Example deal: the first group price is ₹800, and it drops to ₹600 when 50 people have joined.
 
-1. A buyer pays the **first group price** (₹800) plus a fixed ₹49 for shipping when they join.
+1. A buyer pays the **current group price shown on the site**, plus a fixed ₹49 for shipping. That is ₹800 until 50 people have joined, including while the group is still smaller than 10, and ₹600 after that. The backend works it out when the order is created.
 2. When the timer ends, the **people joined** number on the site decides the result:
 
    | People joined | Outcome                                                      |
    |---------------|--------------------------------------------------------------|
    | fewer than 10 | The deal is cancelled and everyone gets a full refund, including shipping |
    | 10–49        | The final price stays ₹800, no refund                         |
-   | 50 or more   | The final price drops to ₹600, and each buyer gets ₹200 back  |
+   | 50 or more   | The final price drops to ₹600. Buyers who paid ₹800 get ₹200 back, and those who paid ₹600 already have the final price |
 
 3. The product then gets a **new round**: a new deal that lasts 3 to 14 days. The old deal's page keeps showing its final result.
 
@@ -289,8 +290,8 @@ cd ..
 
 GitHub Actions runs everything below on each push and pull request, with its own PostgreSQL database and no secrets. The badge at the top shows the latest result.
 
-- **Backend (181 tests):** prices at the exact group sizes (9, 10, 49 and 50), stock, refunds, payments, admin rules and migrations. Some send several requests at the same moment, to check the locks on a real PostgreSQL database.
-- **Frontend (58 tests):** the helper functions and the API calls.
+- **Backend (202 tests):** prices at the exact group sizes (9, 10, 49 and 50), stock, refunds, payments, admin rules and migrations. Some send several requests at the same moment, to check the locks on a real PostgreSQL database.
+- **Frontend (85 tests):** the helper functions and the API calls.
 
 The backend tests need the database to be running. They use separate databases whose names end in `_test`, so they never touch your development data.
 
@@ -314,7 +315,7 @@ cd ..
 ## Limits
 
 - **Payments and refunds are simulated.** No bank or payment company is connected, and no page asks for card or UPI details. A real provider would also send results straight to the server (webhooks), charge fees and take days to refund.
-- **The data is sample data.** The products and their placeholder pictures are made up, and each sample deal starts with a made-up number of people. Real paid orders are added on top.
+- **The data is sample data.** The products are made up, with free-to-use photos ([credits](docs/CREDITS.md)), and each sample deal starts with a made-up number of people. Real paid orders are added on top.
 - **The first load is slow.** Render's free server sleeps when it isn't used and takes up to a minute to wake.
 - **A deal closes at the first visit after its timer ends**, so its refunds can go out later than the end time.
 - **No emails are sent.** Buyers see their result in My Orders. There's also no email check at sign-up and no password reset.
@@ -344,23 +345,23 @@ tolikart/
 │   │   ├── schemas.py     # The JSON shape the API sends
 │   │   ├── database.py    # Database connection
 │   │   ├── config.py      # Reads settings from backend\.env
-│   │   └── seed.py        # Adds the 8 sample deals
+│   │   └── seed.py        # Adds the 24 sample deals
 │   ├── migrations/        # Every change made to the tables, in order
 │   ├── tests/             # pytest tests
 │   ├── requirements.txt
 │   └── .env.example       # Copy to .env
 ├── frontend/
-│   ├── public/images/     # Product images
+│   ├── public/            # Product photos and fonts
 │   ├── src/
 │   │   ├── api/           # Functions that call the backend
 │   │   ├── components/    # Reusable pieces of the page
-│   │   ├── hooks/         # Shared page logic (loading a deal)
-│   │   ├── pages/         # The product list, deal page, checkout, payment, My Orders, login, sign up and admin
+│   │   ├── hooks/         # Shared page logic (loading deals)
+│   │   ├── pages/         # Home, categories, search, deal page, checkout, payment, My Orders, login, sign up and admin
 │   │   ├── utils/         # Small helper functions
 │   │   ├── App.jsx        # Page routes
 │   │   └── main.jsx       # Entry point
 │   └── vite.config.js
-├── docs/                  # Screenshots, the demo script and my learning log
+├── docs/                  # Screenshots, photo credits, the demo script and my learning log
 ├── docker-compose.yml     # The PostgreSQL database
 ├── start-dev.ps1          # Starts the database, backend and frontend
 ├── reset-deals.ps1        # Gives the sample deals fresh timers

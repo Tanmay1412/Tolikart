@@ -36,6 +36,14 @@ describe('filterProducts', () => {
     expect(ids(filterProducts(products, '', 'Home'))).toEqual([5, 6])
   })
 
+  it('ignores spaces around the search text', () => {
+    expect(ids(filterProducts(products, '  lamp ', 'All'))).toEqual([6])
+  })
+
+  it('also finds products by their category', () => {
+    expect(ids(filterProducts(products, 'beauty', 'All'))).toEqual([7])
+  })
+
   it('needs both the search and the category to match', () => {
     // "s" is in Earbuds, Smart Watch, Cookware Set, Desk Lamp and Face Serum,
     // but only two of those are Electronics.

@@ -23,7 +23,7 @@ You need one finished deal with a refund, so the video can show one. This makes 
    cd ..
    ```
 
-3. In **Admin → Products**, add a product: **Demo Lamp**, category **Home**, normal price **999**, image `/images/lamp.svg`.
+3. In **Admin → Products**, add a product: **Demo Lamp**, category **Home and kitchen**, normal price **999**, image `/images/lamp.webp`.
 4. In **Admin → Deals**, create a deal for it that ends in **10 minutes**. Use two price levels: **1** person for **₹800**, and **2** people for **₹600**.
 5. Open a private window. Sign up as **Ravi Kumar** (`ravi@example.com`), join the Demo Lamp deal and press **Pay successfully**. Log out.
 6. In the same private window, do the same as **Asha Rao** (`asha@example.com`). Stay logged in.
@@ -40,7 +40,7 @@ Ready to record:
 | Time | Show | Say |
 |---|---|---|
 | **0:00** | Window 1: the store. Scroll a little. | "This is Tolikart, a group-buying store I built with React, FastAPI and PostgreSQL. The more people who join a deal, the less everyone pays. It's a demo, so the products are samples and payments are simulated." |
-| **0:15** | Open **Wireless Earbuds**. Point at the timer, the people joined and the two prices. | "Each deal has a timer, limited stock and price levels. I pay the first group price now. If fifty people join before the timer ends, the price drops and I get the difference back. With fewer than ten, the deal is cancelled and I get a full refund." |
+| **0:15** | Open **Wireless Earbuds**. Point at the timer, the people joined and the two prices. | "Each deal has a timer, limited stock and price levels. I pay the group price shown today. If enough people join before the timer ends, the price drops and I get the difference back. With fewer than ten, the deal is cancelled and I get a full refund." |
 | **0:35** | Press **Join deal**. Fill in the made-up address. Press **Continue to payment**. | "At checkout, the backend works out the price. The browser never sends one. My item is now held for fifteen minutes." |
 | **0:50** | Press **Fail payment**, then **Try again**, then **Pay successfully**. | "This page stands in for a real payment company. If a payment fails, I can try again. Each result is signed, and the backend checks the signature before it marks the order as paid." |
 | **1:05** | **My orders**. Scroll to **Demo Lamp**. | "This deal has already ended. I paid eight hundred rupees plus shipping, the group reached the six hundred rupee price, and two hundred came back to me. Each refund is sent only once, even if many people open the site at the same moment." |

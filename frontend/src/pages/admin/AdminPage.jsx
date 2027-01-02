@@ -3,12 +3,13 @@ import { NavLink } from 'react-router'
 import { getAllDeals, getProducts } from '../../api/admin.js'
 import DealsSection from '../../components/admin/DealsSection.jsx'
 import ProductsSection from '../../components/admin/ProductsSection.jsx'
+import { SkeletonList } from '../../components/Skeletons.jsx'
 
 const tabClass = ({ isActive }) =>
   `border-b-2 px-1 pb-2 font-medium ${
     isActive
-      ? 'border-emerald-600 text-emerald-600'
-      : 'border-transparent text-gray-600 hover:text-emerald-600'
+      ? 'border-marigold'
+      : 'border-transparent text-ink-soft hover:text-ink'
   }`
 
 // section - 'deals' or 'products'
@@ -40,8 +41,9 @@ function AdminPage({ section }) {
 
   return (
     <>
-      <h2 className="text-2xl font-semibold text-gray-900">Admin</h2>
-      <nav className="mt-4 mb-4 flex gap-6 border-b border-gray-200">
+      <title>Admin | Tolikart</title>
+      <h1 className="text-3xl font-bold">Admin</h1>
+      <nav className="mt-4 mb-4 flex gap-6 border-b border-line">
         <NavLink to="/admin" end className={tabClass}>
           Deals
         </NavLink>
@@ -55,7 +57,7 @@ function AdminPage({ section }) {
           Something went wrong: {error}
         </p>
       ) : data === null ? (
-        <p className="mt-10 text-center text-gray-500">Loading…</p>
+        <SkeletonList label="Loading…" />
       ) : section === 'products' ? (
         <ProductsSection products={data.products} onChanged={reload} />
       ) : (

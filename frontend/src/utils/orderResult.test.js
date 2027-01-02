@@ -49,6 +49,14 @@ describe('getOrderResult', () => {
     expect(result.refund).toBe('₹200 (on its way, simulated)')
   })
 
+  it('has no refund for someone who already paid the lower price', () => {
+    const result = getOrderResult({ ...paid, dealResult: 'lower_price', finalPrice: 60000 })
+
+    expect(result.text).toContain('You paid the final price')
+    expect(result.finalPrice).toBe('₹600')
+    expect(result.refund).toBe('None')
+  })
+
   it('shows the delivery status only after the deal closed successfully', () => {
     const closed = { ...paid, dealResult: 'first_price', finalPrice: 80000 }
 

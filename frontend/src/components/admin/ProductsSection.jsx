@@ -2,7 +2,8 @@ import { useState } from 'react'
 import { Link } from 'react-router'
 import { formatPrice } from '../../utils/formatPrice.js'
 import ProductForm from './ProductForm.jsx'
-import { mainButton, plainButton } from './buttons.js'
+import { mainButton, plainButton, textLink } from '../../utils/buttons.js'
+import { productImage } from '../../utils/productImage.js'
 
 function ProductsSection({ products, onChanged }) {
   // The id of the product being edited, 'new' while adding one, or null.
@@ -33,24 +34,24 @@ function ProductsSection({ products, onChanged }) {
           ) : (
             <li
               key={product.id}
-              className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-gray-200 bg-white p-4"
+              className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-line bg-white p-4"
             >
               <img
-                src={product.image}
+                src={productImage(product.image)}
                 alt=""
-                className="size-12 rounded-lg border border-gray-200 object-cover"
+                className="size-12 rounded-lg bg-mist object-cover"
               />
               <div className="min-w-0 flex-1">
-                <p className="font-semibold wrap-anywhere text-gray-900">{product.name}</p>
-                <p className="text-sm text-gray-500">
+                <p className="font-semibold wrap-anywhere text-ink">{product.name}</p>
+                <p className="text-sm text-ink-soft">
                   {product.category} · {formatPrice(product.normalPrice)}
                 </p>
                 {product.openDealId === null ? (
-                  <p className="text-sm text-gray-500">No open deal</p>
+                  <p className="text-sm text-ink-soft">No open deal</p>
                 ) : (
                   <Link
                     to={`/admin/deals/${product.openDealId}`}
-                    className="text-sm font-medium text-emerald-600 hover:underline"
+                    className={`text-sm ${textLink}`}
                   >
                     Open deal #{product.openDealId}
                   </Link>

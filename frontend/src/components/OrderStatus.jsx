@@ -1,8 +1,8 @@
 const STATUS = {
-  pending: { label: 'Waiting for payment', className: 'bg-amber-50 text-amber-800' },
-  paid: { label: 'Paid', className: 'bg-emerald-50 text-emerald-700' },
-  expired: { label: 'Expired', className: 'bg-gray-100 text-gray-600' },
-  refunded: { label: 'Refunded', className: 'bg-sky-50 text-sky-800' },
+  pending: { label: 'Waiting for payment', className: 'bg-marigold-soft text-ink' },
+  paid: { label: 'Paid', className: 'bg-ink text-white' },
+  expired: { label: 'Expired', className: 'bg-mist text-ink-soft' },
+  refunded: { label: 'Refunded', className: 'bg-saving-soft text-saving' },
 }
 
 // The coloured label on an order.

@@ -1,4 +1,6 @@
 import { Link, Navigate, Outlet, useLocation } from 'react-router'
+import { textLink } from '../../utils/buttons.js'
+import { SkeletonList } from '../Skeletons.jsx'
 
 // Shows the admin pages to admins only. This is for convenience: the real check is on
 // the backend, which refuses every admin request from anyone else.
@@ -7,7 +9,7 @@ function AdminOnly({ user }) {
   const { pathname } = useLocation()
 
   if (user === undefined) {
-    return <p className="mt-10 text-center text-gray-500">Loading…</p>
+    return <SkeletonList label="Loading…" />
   }
 
   // Log in first, then come back here.
@@ -18,9 +20,9 @@ function AdminOnly({ user }) {
   if (!user.isAdmin) {
     return (
       <div className="mt-10 text-center">
-        <h2 className="text-2xl font-semibold text-gray-900">Admins only</h2>
-        <p className="mt-2 text-gray-500">Your account can't open this page.</p>
-        <Link to="/" className="mt-4 inline-block font-medium text-emerald-600 hover:underline">
+        <h1 className="text-3xl font-bold">Admins only</h1>
+        <p className="mt-2 text-ink-soft">Your account can't open this page.</p>
+        <Link to="/" className={`mt-4 inline-block ${textLink}`}>
           ← Back to all deals
         </Link>
       </div>

@@ -4,7 +4,7 @@ import { deliveryLabel, nextDeliveryStatus } from '../../utils/delivery.js'
 import { formatDate } from '../../utils/formatDate.js'
 import { formatPrice } from '../../utils/formatPrice.js'
 import OrderStatus from '../OrderStatus.jsx'
-import { mainButton } from './buttons.js'
+import { mainButton } from '../../utils/buttons.js'
 
 // One order in a deal. The only thing an admin can change is its delivery status.
 function AdminOrder({ order, onChanged }) {
@@ -28,10 +28,10 @@ function AdminOrder({ order, onChanged }) {
   }
 
   return (
-    <li className="rounded-xl border border-gray-200 bg-white p-4 text-sm text-gray-700">
+    <li className="rounded-xl border border-line bg-white p-4 text-sm text-ink">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p>
-          <span className="font-semibold text-gray-900">Order #{order.id}</span> ·{' '}
+          <span className="font-semibold text-ink">Order #{order.id}</span> ·{' '}
           {formatDate(order.createdAt)}
         </p>
         <OrderStatus status={order.status} />
@@ -39,7 +39,7 @@ function AdminOrder({ order, onChanged }) {
 
       <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div>
-          <p className="font-medium text-gray-900">{order.name}</p>
+          <p className="font-medium text-ink">{order.name}</p>
           <p className="wrap-anywhere whitespace-pre-line">{order.address}</p>
           <p>
             {order.pincode} · Phone: {order.phone}
@@ -59,7 +59,7 @@ function AdminOrder({ order, onChanged }) {
           {canDeliver && (
             <p>
               Delivery:{' '}
-              <span className="font-semibold text-gray-900">
+              <span className="font-semibold text-ink">
                 {deliveryLabel(order.deliveryStatus)}
               </span>
             </p>

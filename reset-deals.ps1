@@ -1,4 +1,4 @@
-# Resets the 8 sample deals by running the seed script (backend\app\seed.py).
+# Resets the 24 sample deals by running the seed script (backend\app\seed.py).
 # Every open deal without orders gets a fresh end time, starting number, stock and price levels.
 # Deals that have already ended are closed, not reopened. Closed deals and deals
 # with orders never change.

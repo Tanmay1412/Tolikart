@@ -257,7 +257,7 @@ def test_the_next_round_stays_below_a_lowered_normal_price(admin, client, deal, 
 
     end_deal(db, deal)
     new = client.get("/api/deals").json()[0]
-    assert (new["normalPrice"], new["firstGroupPrice"]) == (80001, 80000)
+    assert (new["normalPrice"], new["joinPrice"]) == (80001, 80000)
 
 
 def test_a_raised_normal_price_does_not_loosen_the_open_deal(admin, deal):
@@ -299,7 +299,7 @@ def test_create_a_deal(admin, client):
         {"people": 50, "price": 70000},
         {"people": 10, "price": 90000},
     ]
-    assert shown["firstGroupPrice"] == 90000
+    assert shown["joinPrice"] == 90000
 
 
 def test_only_one_open_deal_per_product(admin, deal, db):
