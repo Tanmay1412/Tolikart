@@ -17,6 +17,7 @@ EXPECTED_DEAL = {
     "isOpen": True,
     "result": None,
     "finalPrice": None,
+    "currentPrice": 80000,
     "stockLeft": 5,
     "firstGroupPrice": 80000,
     "shippingPrice": 4900,
@@ -45,6 +46,16 @@ def test_get_deal(client, deal):
     assert response.status_code == 200
     assert response.json() == EXPECTED_DEAL
 
+
+
+@pytest.mark.parametrize(
+    ("people", "price"), [(9, None), (10, 80000), (49, 80000), (50, 60000), (120, 60000)]
+)
+def test_current_price_follows_the_people_joined(client, db, deal, people, price):
+    deal.starting_people = people
+    db.commit()
+
+    assert client.get("/api/deals/1").json()["currentPrice"] == price
 
 
 def test_get_deal_not_found(client):

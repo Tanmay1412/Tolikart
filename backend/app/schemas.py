@@ -5,7 +5,7 @@ from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, StringConstrai
 from pydantic.alias_generators import to_camel
 
 from app.models import Deal, Order, Product
-from app.pricing import SHIPPING_PRICE, first_group_price
+from app.pricing import SHIPPING_PRICE, first_group_price, group_price
 
 
 class ApiModel(BaseModel):
@@ -71,6 +71,9 @@ class DealOut(ApiModel):
     is_open: bool  # False once the timer has ended
     result: str | None  # cancelled, first_price or lower_price, once it's closed
     final_price: int | None  # paise, empty while open and if it was cancelled
+    # The price the group has reached so far, or the final price once it's closed.
+    # Empty below the first level, and if the deal was cancelled.
+    current_price: int | None  # paise
     stock_left: int
 
     # What a buyer pays to join, in paise.
@@ -89,6 +92,11 @@ class OrderCounts(NamedTuple):
 def deal_to_out(deal: Deal, paid_orders: int, items_taken: int) -> DealOut:
     """Turns a Deal from the database into the shape we send as JSON."""
     item_price = first_group_price(deal)
+    people_joined = (
+        deal.starting_people + paid_orders
+        if deal.final_people is None
+        else deal.final_people
+    )
     return DealOut(
         id=deal.id,
         # The deal's own copy, not the product's details today.
@@ -102,15 +110,16 @@ def deal_to_out(deal: Deal, paid_orders: int, items_taken: int) -> DealOut:
             PriceLevelOut(people=level.people, price=level.price)
             for level in deal.price_levels
         ],
-        people_joined=(
-            deal.starting_people + paid_orders
-            if deal.final_people is None
-            else deal.final_people
-        ),
+        people_joined=people_joined,
         ends_at=deal.ends_at.astimezone(timezone.utc),
         is_open=deal.is_open,
         result=deal.result,
         final_price=deal.final_price,
+        current_price=(
+            group_price(deal, people_joined)
+            if deal.closed_at is None
+            else deal.final_price
+        ),
         stock_left=max(deal.stock - items_taken, 0),
         first_group_price=item_price,
         shipping_price=SHIPPING_PRICE,
