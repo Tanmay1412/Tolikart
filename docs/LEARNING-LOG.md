@@ -103,3 +103,57 @@ Change even one character of the result and the signature no longer matches. Wit
 
 ### Next
 Step 4: count paid orders as "people joined", instead of the sample numbers.
+
+---
+
+## 2 January 2027
+
+### What was built
+- **Marketplace design:** a navbar with search, a phone bar at the bottom, and new home, category and search pages.
+- **24 products with real photos:** 16 new ones were added through a migration. Every photo is free to use and edit, and credited in `docs/CREDITS.md`.
+- **New price rule:** buyers pay the group price shown on the site, not always the first price. If it drops later, they get the difference back.
+- **Renamed product:** the speaker is now "Walnut Bookshelf Speaker", also through a migration.
+- **Live:** merged into `main` and deployed. Existing orders and payments stayed exactly the same.
+
+### How it works
+
+**One price everywhere:** the card, the deal page, the checkout and the charge all use one backend function:
+```python
+def join_price(deal, people):
+    price = group_price(deal, people)
+    return first_group_price(deal) if price is None else price
+```
+When the order is placed, the price is worked out again while the deal's row is locked. The price the browser shows is never trusted.
+
+**Why old orders are safe:** each order saves the price it was charged. At closing, the refund is *that order's price minus the final price*. An old order charged ₹800 gets ₹200 back if the deal ends at ₹600, and an order charged ₹600 gets nothing. Changing the rule for new orders can't change the old ones.
+
+**Changing live data with a migration:** the rename is a small script that runs once, when the backend starts. It changes only the product and its open deal. Closed deals keep the old name, because they're a record of what was sold.
+
+**Picking the featured deal:** the home page shows the deal that needs the fewest people to reach its next price. JavaScript and Python sort in a similar way:
+```js
+deals.toSorted((a, b) => peopleNeeded(a) - peopleNeeded(b) || a.endsAt - b.endsAt)[0]
+```
+```python
+min(deals, key=lambda d: (people_needed(d), d.ends_at))
+```
+JavaScript compares two items at a time, and `||` moves on to the end time when the first answer is 0 (a tie). Python compares the tuples in order.
+
+**The console errors:** asking "who is logged in?" used to answer 401 for every visitor without an account, and the browser shows that as an error. Being logged out is normal, so it now answers `null`. Private pages still answer 401.
+
+### Key files
+- [`backend/app/pricing.py`](../backend/app/pricing.py): `join_price`
+- [`backend/app/closing.py`](../backend/app/closing.py): the final price and the refunds
+- [`0008_marketplace_products.py`](../backend/migrations/versions/0008_marketplace_products.py) and [`0009_walnut_bookshelf_speaker.py`](../backend/migrations/versions/0009_walnut_bookshelf_speaker.py)
+- [`frontend/src/utils/dealInfo.js`](../frontend/src/utils/dealInfo.js): the featured deal and "Ending soon"
+- [`frontend/src/pages/HomePage.jsx`](../frontend/src/pages/HomePage.jsx), [`CategoryPage.jsx`](../frontend/src/pages/CategoryPage.jsx) and [`SearchPage.jsx`](../frontend/src/pages/SearchPage.jsx)
+
+### Interview questions
+1. **You changed the price rule while paid orders already existed. How did you keep them correct?**
+   Each order stores the price it was charged, and the refund is worked out from that saved price. Tests cover orders from the old rule in a deal that is cancelled, stays at the first price, or drops.
+2. **Why calculate the price again when the order is placed, if the page already shows it?**
+   The browser can't be trusted, and the group may have grown since the page loaded. The backend works it out again while it holds the lock on the deal, so the count can't change halfway.
+3. **Why use a migration to change data on the live site, instead of editing it by hand?**
+   It's saved in Git, tested first, and runs once on every database in the same order. Nobody needs the live password, and the local and live sites end up the same.
+
+### Next
+Marketplace step 2: the Cart, Profile and Seller pages.
