@@ -80,6 +80,7 @@ When I say "bye" or "done for today":
 - **No secrets in code.** Keys and passwords go in `.env` files, which are listed in `.gitignore`. Provide a `.env.example` with placeholder values instead.
 - **Never ask for the database connection string in chat.** When a command needs it, give the developer the command to run and let them paste the string into their own PowerShell window.
 - **Free plans only.** Always keep every Render and Neon service on the free plan. Never change a plan, add a paid service, or do anything that could cost money without asking first.
+- **Commits carry only the developer's name.** Never add "Co-Authored-By" or any AI name to a commit message.
 - **Keep it simple.** Ask before adding any library, dependency or feature that wasn't requested.
 
 ## Builder mode
