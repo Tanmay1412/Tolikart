@@ -262,3 +262,75 @@ def test_new_products_are_added_without_touching_what_people_did(empty_database)
         if s["name"] != "Yoga Mat"
     ]
     assert [tuple(deal[:-1]) for deal in new_deals] == samples
+
+
+def add_speaker_deals(engine):
+    """A closed deal and the open next round of the speaker, each with a paid order."""
+    with engine.begin() as connection:
+        connection.execute(
+            text(
+                "INSERT INTO users (name, email, password_hash, is_admin)"
+                " VALUES ('Asha', 'asha@example.com', 'hash', false);"
+                "UPDATE deals SET closed_at = now(), final_people = 52,"
+                " result = 'lower_price', final_price = 129900"
+                " WHERE product_name = 'Wooden Bluetooth Speaker';"
+                "INSERT INTO deals (product_id, product_name, category, image,"
+                " normal_price, people_joined, stock, ends_at)"
+                " SELECT product_id, product_name, category, image, normal_price,"
+                " 60, stock, '2030-01-01T12:00:00Z' FROM deals"
+                " WHERE product_name = 'Wooden Bluetooth Speaker';"
+                "INSERT INTO orders (user_id, deal_id, status, item_price,"
+                " shipping_price, name, phone, address, pincode, created_at, expires_at)"
+                " SELECT 1, id, 'paid', 169900, 4900, 'Asha', '9876543210',"
+                " '12 MG Road', '560038', now(), now() FROM deals"
+                " WHERE product_name = 'Wooden Bluetooth Speaker'"
+            )
+        )
+
+
+SPEAKER_NAMES = (
+    "SELECT d.product_name, p.name FROM deals d JOIN products p ON p.id = d.product_id"
+    " WHERE d.image = '/images/speaker.webp' ORDER BY d.id"
+)
+
+
+def test_speaker_is_renamed_without_touching_closed_deals_or_orders(empty_database):
+    run_migrations(empty_database, "0008")
+    add_speaker_deals(empty_database)
+    unchanged = [
+        "SELECT * FROM orders ORDER BY id",
+        "SELECT * FROM price_levels ORDER BY id",
+        "SELECT * FROM deals WHERE closed_at IS NOT NULL",
+        "SELECT * FROM products WHERE image <> '/images/speaker.webp' ORDER BY id",
+        "SELECT id, normal_price, people_joined, stock, ends_at FROM deals ORDER BY id",
+    ]
+    with empty_database.connect() as connection:
+        before = [connection.execute(text(query)).all() for query in unchanged]
+
+    run_migrations(empty_database)
+    run_migrations(empty_database)  # every server start runs it again
+
+    with empty_database.connect() as connection:
+        after = [connection.execute(text(query)).all() for query in unchanged]
+        names = [tuple(row) for row in connection.execute(text(SPEAKER_NAMES))]
+    assert after == before
+    assert [row.item_price for row in after[0]] == [169900, 169900]
+    old, new = "Wooden Bluetooth Speaker", "Walnut Bookshelf Speaker"
+    assert names == [(old, new), (new, new)]
+
+
+def test_speaker_keeps_its_name_if_an_admin_already_uses_the_new_one(empty_database):
+    run_migrations(empty_database, "0008")
+    with empty_database.begin() as connection:
+        connection.execute(
+            text(
+                "INSERT INTO products (name, category, image, normal_price) VALUES"
+                " ('Walnut Bookshelf Speaker', 'Electronics', '/mine.jpg', 99900)"
+            )
+        )
+
+    run_migrations(empty_database)
+
+    with empty_database.connect() as connection:
+        names = [tuple(row) for row in connection.execute(text(SPEAKER_NAMES))]
+    assert names == [("Wooden Bluetooth Speaker", "Wooden Bluetooth Speaker")]

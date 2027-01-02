@@ -14,8 +14,9 @@ All names and addresses are made up.
 
 | | Desktop | Phone |
 |---|---|---|
-| **Store** | <img src="docs/screenshots/store-desktop.png" alt="The store on a desktop: product cards with prices and people joined" width="560"> | <img src="docs/screenshots/store-phone.png" alt="The store on a phone" width="170"> |
-| **Deal** | <img src="docs/screenshots/deal-desktop.png" alt="A deal with its countdown, 49 people joined and two price levels" width="560"> | <img src="docs/screenshots/deal-phone.png" alt="A deal on a phone" width="170"> |
+| **Home** | <img src="docs/screenshots/store-desktop.png" alt="The home page on a desktop: categories, a large featured deal and deals ending soon" width="560"> | <img src="docs/screenshots/store-phone.png" alt="The home page on a phone, with a bar of links at the bottom" width="170"> |
+| **Category** | <img src="docs/screenshots/category-desktop.png" alt="The Electronics page with sorting, a price filter and four deals" width="560"> | <img src="docs/screenshots/category-phone.png" alt="The Electronics page on a phone" width="170"> |
+| **Deal** | <img src="docs/screenshots/deal-desktop.png" alt="A deal with its countdown, 47 people joined and two price levels" width="560"> | <img src="docs/screenshots/deal-phone.png" alt="A deal on a phone" width="170"> |
 | **Checkout** | <img src="docs/screenshots/checkout-desktop.png" alt="Checkout with delivery details and an order summary" width="560"> | <img src="docs/screenshots/checkout-phone.png" alt="Checkout on a phone" width="170"> |
 | **My Orders, with a refund** | <img src="docs/screenshots/my-orders-desktop.png" alt="An order for 849 rupees with a 200 rupee refund, marked shipped" width="560"> | <img src="docs/screenshots/my-orders-phone.png" alt="The same order on a phone" width="170"> |
 | **Admin: deals** | <img src="docs/screenshots/admin-desktop.png" alt="The admin list of open deals" width="560"> | <img src="docs/screenshots/admin-phone.png" alt="The admin list on a phone" width="170"> |
@@ -289,7 +290,7 @@ cd ..
 
 GitHub Actions runs everything below on each push and pull request, with its own PostgreSQL database and no secrets. The badge at the top shows the latest result.
 
-- **Backend (196 tests):** prices at the exact group sizes (9, 10, 49 and 50), stock, refunds, payments, admin rules and migrations. Some send several requests at the same moment, to check the locks on a real PostgreSQL database.
+- **Backend (202 tests):** prices at the exact group sizes (9, 10, 49 and 50), stock, refunds, payments, admin rules and migrations. Some send several requests at the same moment, to check the locks on a real PostgreSQL database.
 - **Frontend (85 tests):** the helper functions and the API calls.
 
 The backend tests need the database to be running. They use separate databases whose names end in `_test`, so they never touch your development data.

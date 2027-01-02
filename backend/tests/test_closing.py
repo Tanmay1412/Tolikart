@@ -112,6 +112,29 @@ def test_each_buyer_gets_back_only_what_they_overpaid(client, deal, db, provider
     assert mine["refund"] is None
 
 
+@pytest.mark.parametrize(
+    ("people", "refund"), [(8, 84900), (30, None), (61, 20000), (200, 20000)]
+)
+def test_orders_from_the_old_price_rule_keep_their_amount(
+    client, deal, db, provider, people, refund
+):
+    # Before, everyone was charged ₹800, however many people had joined.
+    set_people(db, deal, 10)
+    buy(client, "asha")
+    set_people(db, deal, people)
+    assert client.get("/api/deals/1").json()["joinPrice"] == (
+        60000 if people >= 50 else 80000
+    )
+    assert my_orders(client)[0]["totalPrice"] == 84900
+
+    end_deal(db, deal)
+    mine = my_orders(client)[0]
+    assert mine["totalPrice"] == 84900
+    assert db.scalar(select(Order.item_price)) == 80000
+    assert db.scalar(select(Payment.amount)) == 84900
+    assert [amount for _, amount, _ in provider.refunds] == ([refund] if refund else [])
+
+
 def test_the_result_never_changes(client, deal, db, provider):
     set_people(db, deal, 50)
     buy(client, "asha")

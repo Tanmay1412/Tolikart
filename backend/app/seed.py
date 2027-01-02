@@ -18,7 +18,8 @@ from app.migrate import run_migrations
 from app.models import Deal, Order, PriceLevel, Product
 
 # The sample products the frontend shows. Prices are in paise.
-# Migration 0008 added the last 16 to databases that already existed.
+# Migration 0008 added the last 16 to databases that already existed, and 0009
+# renamed the speaker.
 # price_levels maps group size to price.
 # starting_people is a made-up number. Real paid orders are added on top of it.
 # days_left is spread from 3 to 14 days, so the deals don't all end together.
@@ -114,7 +115,7 @@ SAMPLE_PRODUCTS = [
         "days_left": 5,
     },
     {
-        "name": "Wooden Bluetooth Speaker",
+        "name": "Walnut Bookshelf Speaker",
         "category": "Electronics",
         "image": "/images/speaker.webp",
         "normal_price": 219900,
